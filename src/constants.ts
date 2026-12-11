@@ -30,7 +30,7 @@ export const STORY_METRICS = [
   { label: "EXPERIENCE",     val: "3+ YRS",   sub: "Enterprise Automation" },
   { label: "HOURS SAVED",   val: "2,000+",   sub: "Annual Process Gains" },
   { label: "ASSETS MANAGED",val: "30,000+", sub: "Enterprise Knowledge Base" },
-  { label: "SECTORS SERVED",val: "13 GLOBAL", sub: "Cross-Industry Practice" },
+  { label: "SECTORS SERVED",val: "13",       sub: "Cross-Industry Practice" },
   { label: "HONORS WON",    val: "5×",       sub: "KPMG Excellence Awards" },
 ] as const;
 

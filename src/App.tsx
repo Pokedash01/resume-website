@@ -32,6 +32,7 @@ import {
   ScrollProgressBar,
   ElasticCard,
 } from "./scrollEffects";
+import { RadialMenuReveal } from "./RadialMenu";
 import {
   Download,
   Mail,
@@ -45,6 +46,16 @@ import {
   Layers,
   Cpu,
   Terminal,
+  Award,
+  FileText,
+  BarChart2,
+  Globe,
+  Zap,
+  CheckCircle,
+  Shield,
+  Heart,
+  Briefcase,
+  Info,
 } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
@@ -1312,66 +1323,108 @@ export default function App() {
                 title="About Me"
                 subtitle="Turning fragmented spreadsheets and manual administrative bottlenecks into resilient, self-healing automation systems."
               />
-              <ScrollGradientText className="text-[26px] md:text-[32px] font-black tracking-tighter mb-3">
-                Mobile Automation Architect
-              </ScrollGradientText>
 
               {/* Quantitative proof ribbon */}
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 mb-14">
                 {storyMetrics.map((stat, i) => (
                   <ScrollReveal key={stat.label} delay={i * 0.04}>
-                    <StickySection offset={0}>
-                      <ElasticCard
-                        className="lg:px-8 py-6 flex flex-col justify-between h-full group cursor-default"
-                        scaleOnHover={1.02}
-                      >
-                        <div className="text-3xl md:text-4xl font-mono font-black tracking-tight tabular-nums text-white group-hover:text-[#D9FF00] transition-colors">
-                          <CountUp value={stat.val} />
-                        </div>
-                        <div className="mt-2">
-                          <div className="text-[10px] font-mono font-bold tracking-wider text-[#D9FF00] uppercase">
-                            {stat.label}
-                          </div>
-                          <div className="text-[9px] text-white/50 uppercase tracking-wide mt-0.5">
-                            {stat.sub}
-                          </div>
-                        </div>
-                      </ElasticCard>
-                    </StickySection>
+                    <RadialMenuReveal
+                      trigger={
+                        <ElasticCard
+                          className="p-6 flex flex-col justify-between h-full group cursor-default"
+                          scaleOnHover={1.02}
+                        >
+                          <LuxuryCard className="p-6 flex flex-col justify-between h-full">
+                            <div className="text-3xl md:text-4xl font-mono font-black tracking-tight tabular-nums text-white group-hover:text-[#D9FF00] transition-colors">
+                              <CountUp value={stat.val} />
+                            </div>
+                            <div className="mt-2">
+                              <div className="text-[10px] font-mono font-bold tracking-wider text-[#D9FF00] uppercase">
+                                {stat.label}
+                              </div>
+                              <div className="text-[9px] text-white/50 uppercase tracking-wide mt-0.5">
+                                {stat.sub}
+                              </div>
+                            </div>
+                          </LuxuryCard>
+                        </ElasticCard>
+                      }
+                      metricLabel={stat.label}
+                      items={
+                        stat.label === "ASSETS MANAGED" ?
+                          [
+                            { id: "wins", label: "Wins & Credentials", icon: <Award size={16} />, details: "Major client wins and certifications" },
+                            { id: "thought", label: "Thought Leadership", icon: <FileText size={16} />, details: "Whitepapers, articles, and industry insights" },
+                            { id: "marketing", label: "Marketing Materials", icon: <BarChart2 size={16} />, details: "Brochures, case studies, campaign assets" },
+                            { id: "gtm", label: "GTM Materials", icon: <Layers size={16} />, details: "Go-to-market strategies and sales enablement" },
+                            { id: "press", label: "Press Releases", icon: <Globe size={16} />, details: "Official company announcements" },
+                            { id: "news", label: "Newsletters", icon: <Mail size={16} />, details: "Internal and external communications" },
+                          ]
+                        : stat.label === "HOURS SAVED" ?
+                          [
+                            { id: "powerapps", label: "Power Apps Harvesting", icon: <Zap size={16} />, details: "Automated workflows reclaiming 2,000+ hours annually" },
+                            { id: "copilot", label: "Copilot Studio Agents", icon: <Cpu size={16} />, details: "AI agents summarizing deliverables against KPMG taxonomy" },
+                            { id: "approvals", label: "Automated Approvals", icon: <CheckCircle size={16} />, details: "Enterprise approval cycle automation" },
+                          ]
+                        : stat.label === "HONORS WON" ?
+                          [
+                            { id: "kudos1", label: "Kudos Award × 2", icon: <Award size={16} />, details: "Lean Six Sigma process re-engineering (2023, 2024)" },
+                            { id: "superteam", label: "Super Team Award", icon: <Shield size={16} />, details: "Cross-functional collaboration (2025)" },
+                            { id: "inclusion", label: "Ally of Inclusion", icon: <Heart size={16} />, details: "Diversity advocacy (2025)" },
+                            { id: "gurus", label: "Gurus@Work", icon: <Zap size={16} />, details: "Automation mentoring (2026)" },
+                          ]
+                        : stat.label === "YEARS EXPERIENCE" ?
+                          [
+                            { id: "kpmg", label: "KPMG", icon: <Briefcase size={16} />, details: "Business Associate (2026–Present)" },
+                            { id: "globallogic", label: "GlobalLogic", icon: <Cpu size={16} />, details: "Associate Analyst (2022–2023)" },
+                          ]
+                        : [
+                          { id: "default", label: "Details Not Available", icon: <Info size={16} /> }
+                        ]
+                      }
+                    />
                   </ScrollReveal>
                 ))}
               </div>
 
               {/* Equal-Height Unboxed Narrative & Executive Summary Block */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
-                {/* Left text column - Word-by-word reveal for ALL 4 paragraphs */}
-                <ScrollReveal direction="left" className="lg:col-span-7 flex flex-col justify-between py-2 h-full">
-                  <div className="space-y-5 text-white/80 text-base md:text-[17px] font-light leading-relaxed">
-                    <ScrollWords
-                      segments={[
-                        { text: "Across three continuous years at " },
-                        { text: "KPMG", className: "text-white font-medium" },
-                        { text: " and " },
-                        { text: "GlobalLogic", className: "text-white font-medium" },
-                        { text: ", my focus has been consistent: replacing fragmented, high-friction manual operations with automated, auditable, enterprise-grade architectures." },
-                      ]}
-                    />
-                    <ScrollWords
-                      segments={[
-                        { text: "Whether orchestrating end-to-end Power Apps harvesting workflows that reclaim 1,500+ hours annually, or developing Copilot Studio agents that summarize deliverables against KPMG taxonomy standards, I bridge technical capability with measurable efficiency." },
-                      ]}
-                    />
-                    <ScrollWords
-                      segments={[
-                        { text: "Certified in Microsoft Azure AI, Oracle Agentic AI, and Lean Six Sigma, I build solutions designed for production stability, data compliance, and reliable operational adoption across global practice teams." },
-                      ]}
-                    />
-                    <ScrollWords
-                      className="text-white/65 text-sm pt-2"
-                      segments={[
-                        { text: "Specialized in automating complex enterprise approval cycles, designing high-adoption SharePoint knowledge catalogs, and transforming disparate spreadsheets into centralized, self-updating data backbones." },
-                      ]}
-                    />
+                {/* Left text column - Unified narrative with matching height */}
+                <ScrollReveal direction="left" className="lg:col-span-7 flex flex-col h-full">
+                  <div className="text-white/80 text-base md:text-[17px] font-light leading-relaxed space-y-6 flex-grow">
+                    {/* Unified paragraph container with consistent font sizes */}
+                    <div className="space-y-5">
+                      <ScrollWords
+                        className="text-white"
+                        segments={[
+                          { text: "Across three continuous years at " },
+                          { text: "KPMG", className: "text-white font-medium" },
+                          { text: " and " },
+                          { text: "GlobalLogic", className: "text-white font-medium" },
+                          { text: ", my focus has been consistent: replacing fragmented, high-friction manual operations with automated, auditable, enterprise-grade architectures." },
+                        ]}
+                      />
+                      <ScrollWords
+                        className="text-white"
+                        segments={[
+                          { text: "Whether orchestrating end-to-end Power Apps harvesting workflows that reclaim 1,500+ hours annually, or developing Copilot Studio agents that summarize deliverables against KPMG taxonomy standards, I bridge technical capability with measurable efficiency." },
+                        ]}
+                      />
+                    </div>
+                    <div className="space-y-5">
+                      <ScrollWords
+                        className="text-white"
+                        segments={[
+                          { text: "Certified in Microsoft Azure AI, Oracle Agentic AI, and Lean Six Sigma, I build solutions designed for production stability, data compliance, and reliable operational adoption across global practice teams." },
+                        ]}
+                      />
+                      <ScrollWords
+                        className="text-white"
+                        segments={[
+                          { text: "Specialized in automating complex enterprise approval cycles, designing high-adoption SharePoint knowledge catalogs, and transforming disparate spreadsheets into centralized, self-updating data backbones." },
+                        ]}
+                      />
+                    </div>
                   </div>
                 </ScrollReveal>
 
@@ -1455,7 +1508,7 @@ export default function App() {
                         <ul className="space-y-2">
                           {[
                             "Expanded scope across Power Platform and modern SharePoint Online ecosystem",
-                            "Cross-functional stakeholder coordination across 13 industry sectors",
+                            "Cross-functional stakeholder coordination across 13 global industry sectors",
                             "Delivery of key automation workflows and knowledge management initiatives",
                           ].map(b => (
                             <li key={b} className="flex gap-2.5 text-sm items-start text-white/85">
@@ -1852,61 +1905,70 @@ export default function App() {
           </section>
 
           {/* ══════════════════════════════════════════════════
-              08. CONTACT (Clean direct layout, zero copy button)
+              08. CONTACT (Compact Premium Layout)
           ══════════════════════════════════════════════════ */}
-          <section ref={contactRef} id="contact" className="py-20 md:py-24 px-6 md:px-12 overflow-hidden bg-gradient-to-b from-[#050505] via-[#050505] to-[#050505]">
-            <div className="max-w-7xl mx-auto">
-              <ScrollReveal>
-                <ScrollGradientText className="text-[44px] sm:text-[72px] md:text-[104px] font-black leading-[0.88] mb-6 uppercase text-white">
-                  Let's Build<br />Something<br />Extraordinary
-                </ScrollGradientText>
-              </ScrollReveal>
+          <section ref={contactRef} id="contact" className="py-16 md:py-24 px-6 md:px-12 overflow-hidden bg-[#050505] relative border-t border-white/5">
+            {/* Background Accent Glow */}
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[60vw] h-[60vw] bg-[#D9FF00]/[0.02] rounded-full blur-[120px] pointer-events-none" />
 
-              <ScrollReveal delay={0.15}>
-                <p className="text-xl md:text-2xl text-white/60 font-light max-w-2xl mx-auto mb-16">
-                  Ready to transform your automation strategy? Let's connect and create.
-                </p>
-              </ScrollReveal>
+            <div className="max-w-7xl mx-auto relative z-10">
+              <div className="flex flex-col items-center text-center">
+                {/*
+                  VISUAL FIX: Reduced font size and tighter leading to ensure the entire
+                  Contact section (Headline + Tiles) fits comfortably within one 1080p viewport.
+                */}
+                <div className="mb-12">
+                  <ScrollReveal direction="up" delay={0}>
+                    <h2 className="text-[42px] sm:text-[64px] md:text-[88px] font-black leading-[1] uppercase tracking-tighter text-white">
+                      Let's Build
+                    </h2>
+                  </ScrollReveal>
+                  <ScrollReveal direction="up" delay={0.1}>
+                    <h2 className="text-[42px] sm:text-[64px] md:text-[88px] font-black leading-[1] uppercase tracking-tighter text-white/20">
+                      Something
+                    </h2>
+                  </ScrollReveal>
+                  <ScrollReveal direction="up" delay={0.2}>
+                    <h2 className="text-[42px] sm:text-[64px] md:text-[88px] font-black leading-[1] uppercase tracking-tighter text-[#D9FF00] drop-shadow-[0_0_20px_rgba(217,255,0,0.15)]">
+                      Extraordinary
+                    </h2>
+                  </ScrollReveal>
+                </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
-                <ScrollReveal delay={0.2} direction="up">
-                  <ScrollSpotlight className="group">
-                    <a
-                      href="mailto:kartik.bhatt@example.com"
-                      className="relative h-full p-8 rounded-2xl glass transition-colors duration-300 group-hover:bg-white/(0.03) group-hover:border-[#D9FF00]/20"
-                    >
-                      <Mail className="w-8 h-8 text-white/50 mb-6 group-hover:text-[#D9FF00] transition-colors" />
-                      <h3 className="text-xl font-bold mb-2">Email</h3>
-                      <p className="text-white/60 font-light">kartik.bhatt@example.com</p>
-                    </a>
-                  </ScrollSpotlight>
-                </ScrollReveal>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-5 md:gap-7 w-full max-w-5xl mx-auto">
+                  {contactItems.map((item, i) => (
+                    <ScrollReveal key={item.id} delay={0.3 + i * 0.08} direction="up">
+                      <LuxuryCard
+                        href={item.href}
+                        target={item.href.startsWith("http") ? "_blank" : undefined}
+                        rel={item.href.startsWith("http") ? "noopener noreferrer" : undefined}
+                        className="p-7 flex flex-col items-center justify-between gap-4 text-center group h-full select-none cursor-pointer border-white/5 bg-white/[0.01] hover:bg-white/[0.03] transition-all duration-500"
+                        data-testid={`contact-button-${item.id}`}
+                        aria-label={`${item.label}: ${item.val}`}
+                      >
+                        <div className="flex flex-col items-center gap-3 w-full">
+                          <div className="text-white/40 group-hover:text-[#D9FF00] group-hover:bg-[#D9FF00]/10 transition-all duration-300 p-3 rounded-2xl bg-white/5 group-hover:scale-110">
+                            {item.icon}
+                          </div>
+                          <div className="text-[9px] font-mono font-bold tracking-[0.25em] text-white/20 group-hover:text-white/50 transition-colors uppercase">
+                            {item.label}
+                          </div>
+                          <div
+                            className="text-sm font-semibold text-white/80 group-hover:text-white transition-colors break-all"
+                            data-testid={`contact-link-${item.id}`}
+                          >
+                            {item.val}
+                          </div>
+                        </div>
 
-                <ScrollReveal delay={0.3} direction="up">
-                  <ScrollSpotlight className="group">
-                    <a
-                      href="tel:+919876543210"
-                      className="relative h-full p-8 rounded-2xl glass transition-colors duration-300 group-hover:bg-white/(0.03) group-hover:border-[#D9FF00]/20"
-                    >
-                      <Smartphone className="w-8 h-8 text-white/50 mb-6 group-hover:text-[#D9FF00] transition-colors" />
-                      <h3 className="text-xl font-bold mb-2">Phone</h3>
-                      <p className="text-white/60 font-light">+91 98765 43210</p>
-                    </a>
-                  </ScrollSpotlight>
-                </ScrollReveal>
-
-                <ScrollReveal delay={0.4} direction="up">
-                  <ScrollSpotlight className="group">
-                    <a
-                      href="https://linkedin.com"
-                      className="relative h-full p-8 rounded-2xl glass transition-colors duration-300 group-hover:bg-white/(0.03) group-hover:border-[#D9FF00]/20"
-                    >
-                      <Linkedin className="w-8 h-8 text-white/50 mb-6 group-hover:text-[#D9FF00] transition-colors" />
-                      <h3 className="text-xl font-bold mb-2">LinkedIn</h3>
-                      <p className="text-white/60 font-light">linkedin.com/in/kartik-bhatt</p>
-                    </a>
-                  </ScrollSpotlight>
-                </ScrollReveal>
+                        <div className="flex items-center gap-1.5 text-[10px] font-mono font-semibold text-white/20 group-hover:text-[#D9FF00] transition-colors uppercase tracking-wider pt-3 border-t border-white/5 w-full justify-center">
+                          <span>{item.id === "email" ? "Send Email" : item.id === "phone" ? "Call Now" : "Open LinkedIn"}</span>
+                          <ArrowRight size={10} className="group-hover:translate-x-1 transition-transform duration-300" />
+                        </div>
+                      </LuxuryCard>
+                    </ScrollReveal>
+                  ))}
+                </div>
               </div>
             </div>
           </section>
@@ -1918,13 +1980,6 @@ export default function App() {
                 © {new Date().getFullYear()} Kartik Bhatt. All rights reserved.
               </p>
               <div className="flex items-center gap-4">
-                <span className="text-[10px] font-mono font-bold text-white/30 uppercase tracking-wider">
-                  Designed and Built with
-                </span>
-                <span className="text-[#D9FF00]">✦</span>
-                <span className="text-[10px] font-mono font-bold text-[#D9FF00] uppercase tracking-wider">
-                  Motion
-                </span>
               </div>
             </div>
           </footer>
