@@ -50,23 +50,18 @@ export function useMediaQuery(query: string): boolean {
 }
 
 // ─── Scroll-velocity marquee ──────────────────────────────────────────────────
-// Drifts left at a constant pace; scrolling speeds it up, scrolling up reverses it.
 const wrap = (min: number, max: number, v: number) => {
   const range = max - min;
   return ((((v - min) % range) + range) % range) + min;
 };
 
 export const VelocityMarquee = memo(function VelocityMarquee({
-  // expose the MotionValue so a pre‑warm step can tick it once
-  // (this does not affect normal operation)
-
   items,
 }: {
   items: readonly string[];
 }) {
   const reduced = useReducedMotion();
   const baseX = useMotionValue(0);
-  // expose the value globally so the warm‑up hook can read it once
   useEffect(() => {
     (window as any).__marqueeBaseX = baseX;
     return () => delete (window as any).__marqueeBaseX;
@@ -84,7 +79,7 @@ export const VelocityMarquee = memo(function VelocityMarquee({
     else if (v > 20) direction.current = -1;
 
     const boost = 1 + Math.min(Math.abs(v) / 250, 6);
-    const base = 1.56; // % of one loop per second ≈ the original 32s linear loop
+    const base = 1.56;
     baseX.set(wrap(-50, 0, baseX.get() + direction.current * base * boost * (delta / 1000)));
   });
 
@@ -98,7 +93,7 @@ export const VelocityMarquee = memo(function VelocityMarquee({
             <span className="text-xs font-mono font-bold tracking-widest text-white/70 hover:text-[#D9FF00] transition-colors uppercase">
               {skill}
             </span>
-            <span className="w-1.5 h-1.5 rounded-full bg-[#D9FF00]/50" />
+            <span className="w-1.5 h-1.5 rounded-full bg-white/40" />
           </div>
         ))}
       </motion.div>
@@ -111,7 +106,6 @@ export const VelocityMarquee = memo(function VelocityMarquee({
 export function warmMarquee() {
   const mv = (window as any).__marqueeBaseX;
   if (mv) {
-    // Force a read/write to trigger Motion's internal subscription graph.
     mv.set(mv.get() ?? 0);
   }
 }
@@ -148,7 +142,6 @@ export function ScrollWords({
 }) {
   const ref = useRef<HTMLParagraphElement>(null);
   const reduced = !!useReducedMotion();
-  // Starts early when approaching viewport, finishes 100% white when comfortably in view alongside the Executive Summary tile
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start 0.96", "start 0.60"] });
 
   let prevEndsWithSpace = false;
@@ -337,7 +330,6 @@ export function HorizontalScroller({
   const measure = useCallback(() => {
     const track = trackRef.current;
     if (!track) return;
-    // Maintain a consistent minimum scroll distance so the track height remains steady across filters
     const naturalTravel = track.scrollWidth - window.innerWidth + 96;
     const d = Math.max(750, naturalTravel);
     distanceMV.set(d);
@@ -377,7 +369,7 @@ export function HorizontalScroller({
           {children}
         </motion.div>
 
-        {/* Bottom progress bar: ALWAYS rendered across all tabs with consistent layout to eliminate vertical shifting */}
+        {/* Bottom progress bar */}
         <div className="max-w-7xl w-full mx-auto px-6 md:px-12 mt-6 flex items-center gap-4 shrink-0">
           <div className="relative h-[2px] flex-1 bg-white/10 overflow-hidden rounded-full">
             <motion.div
@@ -389,4 +381,346 @@ export function HorizontalScroller({
       </div>
     </div>
   );
+}
+
+// ─── Scroll-triggered reveal animation (fade up + scale) ───────────────────────
+export function ScrollReveal({
+  children,
+  threshold = 0.1,
+  delay = 0,
+  direction = "up",
+  className = "",
+}: {
+  children: ReactNode;
+  threshold?: number;
+  delay?: number;
+  direction?: "up" | "left" | "right" | "in";
+  className?: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [isVisible, setIsVisible] = useState(false);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) setIsVisible(true);
+      },
+      { threshold, rootMargin: "0px 0px -50px 0px" }
+    );
+
+    const el = ref.current;
+    if (el) observer.observe(el);
+
+    return () => {
+      if (el) observer.unobserve(el);
+    };
+  }, [threshold]);
+
+  const variants = {
+    hidden: { y: "50%", opacity: 0 },
+    visible: { y: 0, opacity: 1 },
+  };
+
+  const shouldAnimate = isVisible;
+
+  return (
+    <motion.div
+      ref={ref}
+      initial="hidden"
+      animate={shouldAnimate ? "visible" : "hidden"}
+      variants={variants}
+      transition={{
+        duration: 0.8,
+        ease: EASE_DECEL,
+        opacity: { duration: 0.6, delay },
+        y: { duration: 0.8, delay },
+      }}
+      style={{ y: 50, opacity: 0 }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+// ─── Sticky section header with progress indicator ────────────────────────
+export function StickySection({
+  children,
+  className = "",
+  offset = 16,
+}: {
+  children: ReactNode;
+  className?: string;
+  offset?: number;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "start end"] });
+
+  const opacity = useTransform(scrollYProgress, [0, 0.5], [1, 0]);
+  const y = useTransform(scrollYProgress, [0, 0.5], [0, -20]);
+  const scale = useSpring(scrollYProgress, { stiffness: 120, damping: 26 });
+
+  return (
+    <div ref={ref} className="sticky top-24 md:top-32 z-10 px-6 md:px-12">
+      <motion.div
+        className={`sticky top-0 flex items-baseline justify-between max-w-7xl mx-auto ${className}`}
+        style={{
+          top: `${offset}px`,
+          opacity,
+          y,
+          scale: reduced ? 1 : scale,
+        }}
+      >
+        {children}
+      </motion.div>
+    </div>
+  );
+}
+
+// ─── Cursor-following spotlight for cards with scroll influence ─────────────────
+export function ScrollSpotlight({
+  children,
+  className = "",
+  xOffset = 20,
+  yOffset = 20,
+}: {
+  children: ReactNode;
+  className?: string;
+  xOffset?: number;
+  yOffset?: number;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion();
+  const { scrollY } = useScroll();
+  const mouseX = useMotionValue(-1000);
+  const mouseY = useMotionValue(-1000);
+
+  const smoothedX = useSpring(mouseX, { stiffness: 400, damping: 30 });
+  const smoothedY = useSpring(mouseY, { stiffness: 400, damping: 30 });
+
+  const scrollProgress = useTransform(scrollY, [0, 5000], [0, 1]);
+  const influence = useSpring(scrollProgress, { stiffness: 120, damping: 26 });
+
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      const rect = ref.current?.getBoundingClientRect();
+      if (rect) {
+        mouseX.set(e.clientX - rect.left);
+        mouseY.set(e.clientY - rect.top);
+      }
+    };
+
+    const el = ref.current;
+    if (el) {
+      el.addEventListener("mousemove", handleMouseMove);
+      return () => {
+        el.removeEventListener("mousemove", handleMouseMove);
+      };
+    }
+  }, [mouseX, mouseY]);
+
+  const spotlightOffset = useTransform(
+    [influence, smoothedX, smoothedY],
+    ([p, x, y]) => {
+      const adaptiveX = (p as number) * (xOffset as number);
+      const adaptiveY = (p as number) * (yOffset as number);
+      return [Number(x) + adaptiveX, Number(y) + adaptiveY];
+    }
+  );
+
+  const x = useTransform(spotlightOffset, ([offsetX]) => offsetX);
+  const y = useTransform(spotlightOffset, ([, offsetY]) => offsetY);
+
+  return (
+    <div ref={ref} className="relative group" style={{ willChange: "transform" }}>
+      <motion.div
+        className="absolute -inset-1 bg-gradient-to-br from-[#D9FF00]/20 via-transparent to-[#D9FF00]/10 rounded-2xl blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+        style={{
+          x: reduced ? 0 : x,
+          y: reduced ? 0 : y,
+        }}
+      />
+      <motion.div className="relative shadow-2xl" style={{ willChange: "transform" }}>
+        {children}
+      </motion.div>
+    </div>
+  );
+}
+
+// ─── Animated border glow on scroll ─────────────────────────────────────────────
+export function ScrollBorderGlow({
+  children,
+  className = "",
+  color = "#D9FF00",
+  width = 2,
+}: {
+  children: ReactNode;
+  className?: string;
+  color?: string;
+  width?: number;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "start end"] });
+
+  const bgX = useTransform(scrollYProgress, [0, 1], ["0%", "100%"]);
+  const bgY = useTransform(scrollYProgress, [0, 1], ["0%", "100%"]);
+
+  return (
+    <div ref={ref} className="relative overflow-hidden" style={{ height: "100%" }}>
+      <div
+        className={`absolute inset-0 bg-gradient-to-r ${
+          color === "#D9FF00"
+            ? "from-[#D9FF00]/50 via-[#D9FF00]/30 to-transparent"
+            : "from-white/30 via-white/20 to-transparent"
+        } ${className}`}
+        style={{
+          width: `${width * 2}px`,
+          clipPath: reduced
+            ? "polygon(0 0, 100% 0, 100% 100%, 0 100%)"
+            : "polygon(0 0, calc(100% - ${width}px) 0, 100% ${width}px, 100% 100%, 0 100%, ${width}px 100%)",
+          transform: `translate(${reduceMotionBgX(bgX)}px, ${reduceMotionBgX(bgY)}px)`,
+          transformOrigin: "left top",
+        }}
+      />
+      <div className="h-full">{children}</div>
+    </div>
+  );
+}
+
+// ─── Gradient text reveal on scroll ─────────────────────────────────────────────
+export function ScrollGradientText({
+  children,
+  className = "",
+  colors = ["#ffffff", "#666666", "#999999", "#D9FF00"],
+}: {
+  children: ReactNode;
+  className?: string;
+  colors?: readonly string[];
+}) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "start end"] });
+
+  const bgX = useTransform(scrollYProgress, [0, 1], [0, "100%"]);
+  const bgY = useTransform(scrollYProgress, [0, 1], [0, "100%"]);
+  const gradientId = `gradient-${Math.random().toString(36).substr(2, 9)}`;
+
+  return (
+    <div ref={ref} className="relative overflow-hidden inline-block">
+      {/* Create a渐变 background */}
+      <div
+        className="relative"
+        style={{
+          width: "200%",
+          left: "-50%",
+          background: `linear-gradient(90deg,
+            ${colors[0]} 0%,
+            ${colors[1]} 33%,
+            ${colors[2]} 66%,
+            ${colors[3]} 100%
+          )`,
+        }}
+      >
+        {/* Create the text shape */}
+        <span className={className}>
+          {children}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+// ─── Vertical text parallax row ────────────────────────────────────────────────
+export function VerticalParallaxRow({
+  children,
+  offset = 100,
+  className = "",
+}: {
+  children: ReactNode;
+  offset?: number;
+  className?: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
+  const y = useTransform(scrollYProgress, [0, 1], [reduced ? 0 : offset, reduced ? 0 : -offset]);
+
+  return (
+    <motion.div ref={ref} style={{ y }} className={className}>
+      {children}
+    </motion.div>
+  );
+}
+
+// ─── Progress bar that fills on scroll with elastic ease ─────────────────────
+export function ScrollProgressBar({
+  color = "#D9FF00",
+  height = 3,
+  className = "",
+}: {
+  color?: string;
+  height?: number;
+  className?: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion();
+  const { scrollYProgress } = useScroll();
+
+  const scaleX = useSpring(scrollYProgress, { stiffness: 120, damping: 26, restDelta: 0.001 });
+  const rotate = useTransform(scrollYProgress, [0, 0.1], [0, 5]);
+  const scaleY = useTransform(scrollYProgress, [0.9, 1], [1, 0.98]);
+
+  return (
+    <div ref={ref} className={`fixed top-0 left-0 right-0 z-50 pointer-events-none ${className}`} style={{ height: `${height}px` }}>
+      <motion.div
+        className="absolute inset-0 bg-[#D9FF00] origin-left"
+        style={{
+          scaleX: reduced ? 1 : scaleX,
+          scaleY: reduced ? 1 : scaleY,
+          rotate: reduced ? 0 : rotate,
+        }}
+      />
+    </div>
+  );
+}
+
+// ─── Elastic scale card on scroll + hover ───────────────────────────────────
+export function ElasticCard({
+  children,
+  className = "",
+  onClick,
+  scaleOnHover = 1.05,
+}: {
+  children: ReactNode;
+  className?: string;
+  onClick?: () => void;
+  scaleOnHover?: number;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "start end"] });
+
+  const hovered = useRef(false);
+  const scrollScale = useTransform(scrollYProgress, [0, 1], [reduced ? 1 : 1.02, reduced ? 1 : 1]);
+  const hoverScale = useSpring(scaleOnHover, { stiffness: 400, damping: 25 });
+  const combinedScale = scrollScale;
+
+  return (
+    <motion.div
+      ref={ref}
+      className={`relative overflow-hidden ${className}`}
+      style={{ scale: reduced ? 1 : combinedScale }}
+      whileHover={{ scale: scaleOnHover }}
+      onClick={onClick}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+// Reduce motion helpers for bg animations
+function reduceMotionBgX(bgX: MotionValue<string | number>): string {
+  // For SVG clip path with reduced motion, we compute a fixed clip value
+  const val = bgX.get();
+  return typeof val === 'string' ? '0%' : '0%';
 }

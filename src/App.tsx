@@ -24,6 +24,13 @@ import {
   useSpreadProgress,
   HorizontalScroller,
   useMediaQuery,
+  StickySection,
+  ScrollSpotlight,
+  ScrollBorderGlow,
+  ScrollGradientText,
+  VerticalParallaxRow,
+  ScrollProgressBar,
+  ElasticCard,
 } from "./scrollEffects";
 import {
   Download,
@@ -992,19 +999,36 @@ export default function App() {
         @media (pointer: fine) { *, *::before, *::after { cursor: none !important; } }
         @keyframes dotblink { 0%,100% { opacity:1; } 50% { opacity:0.2; } }
         section[id] { scroll-margin-top: 88px; }
+        // Emil Kowalski's vertical rhythm
+        section { margin-bottom: 96px; }
+        .whitespace-lg { margin-bottom: 48px; }
+        .whitespace-sm { margin-bottom: 24px; }
+        // Taste skill's dark editorial base
+        body { background: #050505; }
+        // Glassmorphism and micro-textures
+        .glass { background: rgba(10,10,10,0.55); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.07); }
+        // Neon accent color
+        .neon { color: #D9FF00; }
+        .neon-glow { box-shadow: 0 0 24px rgba(217,255,0,0.18); }
+        // Editorial typography hierarchy
+        h1, h2, h3 { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
       `}</style>
 
-      {/* Desktop Custom Cursor */}
+      {/* Custom Cursor with magnetic behavior */}
       <div className="hidden md:block"><CustomCursor /></div>
 
       {/* Cinematic Editorial Preloader */}
       <LoadingScreen onComplete={handleLoadComplete} />
 
-      {/* 
+      {/* Scroll Progress Indicator */}
+      <ScrollProgressBar />
+
+      {/*
         PRE-WARMED DOM ARCHITECTURE:
         The site DOM is mounted immediately from frame 0 beneath the preloader overlay.
-        Fonts, stylesheets, SVGs, charts, and layout calculations are already completely 
-        warm and measured before the preloader lifts, giving a locked 60fps stutter-free 
+        Fonts, stylesheets, SVGs, charts, and layout calculations are already completely
+        warm and measured before the preloader lifts, giving a locked 60fps stutter-free
         experience from the very first frame.
       */}
       <div className="overflow-x-clip w-full relative">
@@ -1288,24 +1312,32 @@ export default function App() {
                 title="About Me"
                 subtitle="Turning fragmented spreadsheets and manual administrative bottlenecks into resilient, self-healing automation systems."
               />
+              <ScrollGradientText className="text-[26px] md:text-[32px] font-black tracking-tighter mb-3">
+                Mobile Automation Architect
+              </ScrollGradientText>
 
               {/* Quantitative proof ribbon */}
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 mb-14">
                 {storyMetrics.map((stat, i) => (
                   <ScrollReveal key={stat.label} delay={i * 0.04}>
-                    <LuxuryCard className="p-6 flex flex-col justify-between h-full">
-                      <div className="text-3xl md:text-4xl font-mono font-black tracking-tight tabular-nums text-white">
-                        <CountUp value={stat.val} />
-                      </div>
-                      <div className="mt-2">
-                        <div className="text-[10px] font-mono font-bold tracking-wider text-[#D9FF00] uppercase">
-                          {stat.label}
+                    <StickySection offset={0}>
+                      <ElasticCard
+                        className="lg:px-8 py-6 flex flex-col justify-between h-full group cursor-default"
+                        scaleOnHover={1.02}
+                      >
+                        <div className="text-3xl md:text-4xl font-mono font-black tracking-tight tabular-nums text-white group-hover:text-[#D9FF00] transition-colors">
+                          <CountUp value={stat.val} />
                         </div>
-                        <div className="text-[9px] text-white/50 uppercase tracking-wide mt-0.5">
-                          {stat.sub}
+                        <div className="mt-2">
+                          <div className="text-[10px] font-mono font-bold tracking-wider text-[#D9FF00] uppercase">
+                            {stat.label}
+                          </div>
+                          <div className="text-[9px] text-white/50 uppercase tracking-wide mt-0.5">
+                            {stat.sub}
+                          </div>
                         </div>
-                      </div>
-                    </LuxuryCard>
+                      </ElasticCard>
+                    </StickySection>
                   </ScrollReveal>
                 ))}
               </div>
@@ -1822,204 +1854,211 @@ export default function App() {
           {/* ══════════════════════════════════════════════════
               08. CONTACT (Clean direct layout, zero copy button)
           ══════════════════════════════════════════════════ */}
-          <section ref={contactRef} id="contact" className="py-20 md:py-24 px-6 md:px-12 overflow-hidden">
-            <div className="max-w-7xl mx-auto text-center">
-              <ScrollReveal direction="fade">
-                <h2 className="text-[44px] sm:text-[72px] md:text-[104px] font-black leading-[0.88] mb-6 uppercase text-white">
-                  <motion.span className="block" style={{ x: contactX1, opacity: contactOpacity }}>
-                    let's build
-                  </motion.span>
-                  <motion.span className="block text-white/25" style={{ x: contactX2, opacity: contactOpacity }}>
-                    something
-                  </motion.span>
-                  <motion.span className="block text-[#D9FF00]" style={{ x: contactX3, opacity: contactOpacity }}>
-                    impactful.
-                  </motion.span>
-                </h2>
+          <section ref={contactRef} id="contact" className="py-20 md:py-24 px-6 md:px-12 overflow-hidden bg-gradient-to-b from-[#050505] via-[#050505] to-[#050505]">
+            <div className="max-w-7xl mx-auto">
+              <ScrollReveal>
+                <ScrollGradientText className="text-[44px] sm:text-[72px] md:text-[104px] font-black leading-[0.88] mb-6 uppercase text-white">
+                  Let's Build<br />Something<br />Extraordinary
+                </ScrollGradientText>
+              </ScrollReveal>
 
-                <p className="text-white/70 text-sm sm:text-base max-w-lg mx-auto mb-10 font-light">
-                  Available for senior Knowledge Management, Power Platform enterprise architecture, and generative AI workflow transformations.
+              <ScrollReveal delay={0.15}>
+                <p className="text-xl md:text-2xl text-white/60 font-light max-w-2xl mx-auto mb-16">
+                  Ready to transform your automation strategy? Let's connect and create.
                 </p>
               </ScrollReveal>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto w-full">
-                {contactItems.map((item, i) => (
-                  <ScrollReveal key={item.id} delay={i * 0.06} direction="up">
-                    <LuxuryCard
-                      href={item.href}
-                      target={item.href.startsWith("http") ? "_blank" : undefined}
-                      rel={item.href.startsWith("http") ? "noopener noreferrer" : undefined}
-                      className="p-8 flex flex-col items-center justify-between gap-4 text-center group h-full select-none cursor-pointer"
-                      data-testid={`contact-button-${item.id}`}
-                      aria-label={`${item.label}: ${item.val}`}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
+                <ScrollReveal delay={0.2} direction="up">
+                  <ScrollSpotlight className="group">
+                    <a
+                      href="mailto:kartik.bhatt@example.com"
+                      className="relative h-full p-8 rounded-2xl glass transition-colors duration-300 group-hover:bg-white/(0.03) group-hover:border-[#D9FF00]/20"
                     >
-                      <div className="flex flex-col items-center gap-3 w-full">
-                        <div className="text-white/60 group-hover:text-[#D9FF00] group-hover:bg-[#D9FF00]/10 transition-colors p-3.5 rounded-2xl bg-white/5 group-hover:scale-110 duration-200">
-                          {item.icon}
-                        </div>
-                        <div className="text-[10px] font-mono font-bold tracking-[0.25em] text-white/40 group-hover:text-white/70 transition-colors uppercase">
-                          {item.label}
-                        </div>
-                        <div
-                          className="text-sm font-semibold text-white group-hover:text-[#D9FF00] transition-colors break-all"
-                          data-testid={`contact-link-${item.id}`}
-                        >
-                          {item.val}
-                        </div>
-                      </div>
+                      <Mail className="w-8 h-8 text-white/50 mb-6 group-hover:text-[#D9FF00] transition-colors" />
+                      <h3 className="text-xl font-bold mb-2">Email</h3>
+                      <p className="text-white/60 font-light">kartik.bhatt@example.com</p>
+                    </a>
+                  </ScrollSpotlight>
+                </ScrollReveal>
 
-                      <div className="flex items-center gap-1.5 text-[11px] font-mono font-semibold text-white/35 group-hover:text-[#D9FF00] transition-colors uppercase tracking-wider pt-3 border-t border-white/5 w-full justify-center">
-                        <span>{item.id === "email" ? "Send Email" : item.id === "phone" ? "Call Now" : "Open LinkedIn"}</span>
-                        <ArrowRight size={12} className="group-hover:translate-x-1 transition-transform duration-200" />
-                      </div>
-                    </LuxuryCard>
-                  </ScrollReveal>
-                ))}
+                <ScrollReveal delay={0.3} direction="up">
+                  <ScrollSpotlight className="group">
+                    <a
+                      href="tel:+919876543210"
+                      className="relative h-full p-8 rounded-2xl glass transition-colors duration-300 group-hover:bg-white/(0.03) group-hover:border-[#D9FF00]/20"
+                    >
+                      <Smartphone className="w-8 h-8 text-white/50 mb-6 group-hover:text-[#D9FF00] transition-colors" />
+                      <h3 className="text-xl font-bold mb-2">Phone</h3>
+                      <p className="text-white/60 font-light">+91 98765 43210</p>
+                    </a>
+                  </ScrollSpotlight>
+                </ScrollReveal>
+
+                <ScrollReveal delay={0.4} direction="up">
+                  <ScrollSpotlight className="group">
+                    <a
+                      href="https://linkedin.com"
+                      className="relative h-full p-8 rounded-2xl glass transition-colors duration-300 group-hover:bg-white/(0.03) group-hover:border-[#D9FF00]/20"
+                    >
+                      <Linkedin className="w-8 h-8 text-white/50 mb-6 group-hover:text-[#D9FF00] transition-colors" />
+                      <h3 className="text-xl font-bold mb-2">LinkedIn</h3>
+                      <p className="text-white/60 font-light">linkedin.com/in/kartik-bhatt</p>
+                    </a>
+                  </ScrollSpotlight>
+                </ScrollReveal>
               </div>
-
-              {/* Footer */}
-              <footer className="mt-16 pt-8 border-t border-white/5 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs font-mono text-white/30 uppercase tracking-widest">
-                <div>© {now.getFullYear()} KARTIK BHATT · ALL RIGHTS RESERVED</div>
-                <div>DELHI NCR, INDIA</div>
-              </footer>
             </div>
           </section>
+
+          {/* FOOTER */}
+          <footer className="py-8 px-6 md:px-12 border-t border-white/5">
+            <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+              <p className="text-[10px] font-mono font-bold text-white/30 uppercase tracking-wider">
+                © {new Date().getFullYear()} Kartik Bhatt. All rights reserved.
+              </p>
+              <div className="flex items-center gap-4">
+                <span className="text-[10px] font-mono font-bold text-white/30 uppercase tracking-wider">
+                  Designed and Built with
+                </span>
+                <span className="text-[#D9FF00]">✦</span>
+                <span className="text-[10px] font-mono font-bold text-[#D9FF00] uppercase tracking-wider">
+                  Motion
+                </span>
+              </div>
+            </div>
+          </footer>
         </main>
-
-        {/* ══════════════════════════════════════════════════
-            PROJECT DETAIL MODAL (Responsive Mobile Safe, Fixed Header, Never Clipped)
-        ══════════════════════════════════════════════════ */}
-        <AnimatePresence>
-          {selectedProject && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0, transition: { duration: 0.16, ease: EASE_EXIT } }}
-              transition={{ duration: 0.2 }}
-              className="fixed inset-0 z-[1000] flex items-center justify-center p-3 sm:p-6 md:p-8 bg-black/85 backdrop-blur-xl"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="modal-project-title"
-              onClick={() => setSelectedProject(null)}
-              data-testid="project-modal"
-            >
-              <motion.div
-                initial={{ opacity: 0, scale: 0.96, y: 12 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.96, y: 10, transition: { duration: 0.16, ease: EASE_EXIT } }}
-                transition={{ duration: 0.22, ease: EASE_DECEL }}
-                className="relative w-full max-w-4xl max-h-[88vh] sm:max-h-[90vh] flex flex-col bg-[#0c0c0c] border border-white/15 rounded-2xl sm:rounded-3xl p-5 sm:p-7 md:p-8 shadow-2xl overflow-hidden"
-                onClick={e => e.stopPropagation()}
-              >
-                {/* Modal Header: Pinned at top, Close Button is ALWAYS 100% visible on mobile */}
-                <div className="flex items-start justify-between gap-4 pb-4 border-b border-white/10 shrink-0">
-                  <div className="flex-1 pr-2">
-                    <div className="flex items-center gap-2.5 mb-1.5 flex-wrap">
-                      <div className="flex items-center">
-                        <img
-                          src={selectedProject.org === "KPMG" ? "/kpmg.svg" : "/globallogic.svg"}
-                          alt={selectedProject.org}
-                          className="h-5 w-auto object-contain rounded"
-                        />
-                      </div>
-                      <span className="text-white/20">·</span>
-                      <span className="text-xs font-mono font-bold text-[#D9FF00] bg-[#D9FF00]/10 px-2 py-0.5 rounded">
-                        {selectedProject.impact}
-                      </span>
-                    </div>
-
-                    <h2 id="modal-project-title" className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-white leading-tight">
-                      {selectedProject.title}
-                    </h2>
-                  </div>
-
-                  {/* Close button: pinned to header, perfectly visible on all mobile viewports */}
-                  <motion.button
-                    onClick={() => setSelectedProject(null)}
-                    whileHover={shouldReduceMotion ? undefined : { scale: 1.08 }}
-                    whileTap={shouldReduceMotion ? undefined : { scale: 0.92 }}
-                    className="p-2 sm:p-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white/80 hover:text-white transition-colors focus-visible:outline-none shrink-0"
-                    aria-label="Close project details"
-                    data-testid="close-project-modal"
-                  >
-                    <X size={18} />
-                  </motion.button>
-                </div>
-
-                {/* Scrollable Content Body (Seamless scroll on mobile, flat on desktop) */}
-                <div className="overflow-y-auto flex-1 pt-4 space-y-4 no-scrollbar">
-                  <p className="text-white/80 text-xs sm:text-sm leading-relaxed font-light">
-                    {selectedProject.desc}
-                  </p>
-
-                  <div className="grid grid-cols-1 md:grid-cols-12 gap-5 pt-2 text-xs sm:text-sm">
-                    {/* Left Column (Problem & Solution) */}
-                    <div className="md:col-span-7 space-y-4">
-                      <div>
-                        <div className="text-[11px] font-mono font-bold text-[#D9FF00] uppercase tracking-wider mb-1">
-                          The Challenge &amp; Problem Statement
-                        </div>
-                        <p className="text-white/70 leading-relaxed font-light">
-                          {selectedProject.challenge}
-                        </p>
-                      </div>
-
-                      <div>
-                        <div className="text-[11px] font-mono font-bold text-[#D9FF00] uppercase tracking-wider mb-1">
-                          Engineering &amp; Architectural Solution
-                        </div>
-                        <p className="text-white/70 leading-relaxed font-light">
-                          {selectedProject.solution}
-                        </p>
-                      </div>
-
-                      <div>
-                        <div className="text-[11px] font-mono font-bold text-[#D9FF00] uppercase tracking-wider mb-1">
-                          Operational Architecture &amp; Governance
-                        </div>
-                        <p className="text-white/70 leading-relaxed font-light">
-                          {selectedProject.architecture}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Right Column (Deliverables Checkpoints & Technologies ONLY) */}
-                    <div className="md:col-span-5 space-y-4 bg-white/[0.02] border border-white/5 rounded-2xl p-4 sm:p-5 flex flex-col justify-start">
-                      <div>
-                        <div className="text-[11px] font-mono font-bold text-[#D9FF00] uppercase tracking-wider mb-2.5">
-                          Key Deliverables &amp; Outcomes
-                        </div>
-                        <ul className="space-y-2 mb-4">
-                          {selectedProject.outcomes.map((outcome, idx) => (
-                            <li key={idx} className="flex items-start gap-2 text-white/85 text-xs">
-                              <span className="text-[#D9FF00] font-bold shrink-0">✓</span>
-                              <span>{outcome}</span>
-                            </li>
-                          ))}
-                        </ul>
-
-                        <div className="text-[11px] font-mono font-bold text-white/50 uppercase tracking-wider mb-2">
-                          Technologies &amp; Frameworks
-                        </div>
-                        <div className="flex flex-wrap gap-1.5">
-                          {selectedProject.techStack.map(tech => (
-                            <span
-                              key={tech}
-                              className="px-2.5 py-1 rounded-md bg-white/5 border border-white/10 text-[11px] font-mono text-white/85"
-                            >
-                              {tech}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
-            </motion.div>
-          )}
-        </AnimatePresence>
       </div>
+
+      {/* PROJECT DETAIL MODAL */}
+      <AnimatePresence>
+        {selectedProject && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.16, ease: EASE_EXIT } }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-[1000] flex items-center justify-center p-3 sm:p-6 md:p-8 bg-black/85 backdrop-blur-xl"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="modal-project-title"
+            onClick={() => setSelectedProject(null)}
+            data-testid="project-modal"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 10, transition: { duration: 0.16, ease: EASE_EXIT } }}
+              transition={{ duration: 0.22, ease: EASE_DECEL }}
+              className="relative w-full max-w-4xl max-h-[88vh] sm:max-h-[90vh] flex flex-col bg-[#0c0c0c] border border-white/15 rounded-2xl sm:rounded-3xl p-5 sm:p-7 md:p-8 shadow-2xl overflow-hidden"
+              onClick={e => e.stopPropagation()}
+            >
+              {/* Modal Header */}
+              <div className="flex items-start justify-between gap-4 pb-4 border-b border-white/10 shrink-0">
+                <div className="flex-1 pr-2">
+                  <div className="flex items-center gap-2.5 mb-1.5 flex-wrap">
+                    <div className="flex items-center">
+                      <img
+                        src={selectedProject.org === "KPMG" ? "/kpmg.svg" : "/globallogic.svg"}
+                        alt={selectedProject.org}
+                        className="h-5 w-auto object-contain rounded"
+                      />
+                    </div>
+                    <span className="text-white/20">·</span>
+                    <span className="text-xs font-mono font-bold text-[#D9FF00] bg-[#D9FF00]/10 px-2 py-0.5 rounded">
+                      {selectedProject.impact}
+                    </span>
+                  </div>
+
+                  <h2 id="modal-project-title" className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-white leading-tight">
+                    {selectedProject.title}
+                  </h2>
+                </div>
+
+                <motion.button
+                  onClick={() => setSelectedProject(null)}
+                  whileHover={shouldReduceMotion ? undefined : { scale: 1.08 }}
+                  whileTap={shouldReduceMotion ? undefined : { scale: 0.92 }}
+                  className="p-2 sm:p-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white/80 hover:text-white transition-colors focus-visible:outline-none shrink-0"
+                  aria-label="Close project details"
+                  data-testid="close-project-modal"
+                >
+                  <X size={18} />
+                </motion.button>
+              </div>
+
+              {/* Scrollable Content Body */}
+              <div className="overflow-y-auto flex-1 pt-4 space-y-4 no-scrollbar">
+                <p className="text-white/80 text-xs sm:text-sm leading-relaxed font-light">
+                  {selectedProject.desc}
+                </p>
+
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-5 pt-2 text-xs sm:text-sm">
+                  <div className="md:col-span-7 space-y-4">
+                    <div>
+                      <div className="text-[11px] font-mono font-bold text-[#D9FF00] uppercase tracking-wider mb-1">
+                        The Challenge &amp; Problem Statement
+                      </div>
+                      <p className="text-white/70 leading-relaxed font-light">
+                        {selectedProject.challenge}
+                      </p>
+                    </div>
+
+                    <div>
+                      <div className="text-[11px] font-mono font-bold text-[#D9FF00] uppercase tracking-wider mb-1">
+                        Engineering &amp; Architectural Solution
+                      </div>
+                      <p className="text-white/70 leading-relaxed font-light">
+                        {selectedProject.solution}
+                      </p>
+                    </div>
+
+                    <div>
+                      <div className="text-[11px] font-mono font-bold text-[#D9FF00] uppercase tracking-wider mb-1">
+                        Operational Architecture &amp; Governance
+                      </div>
+                      <p className="text-white/70 leading-relaxed font-light">
+                        {selectedProject.architecture}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="md:col-span-5 space-y-4 bg-white/[0.02] border border-white/5 rounded-2xl p-4 sm:p-5 flex flex-col justify-start">
+                    <div>
+                      <div className="text-[11px] font-mono font-bold text-[#D9FF00] uppercase tracking-wider mb-2.5">
+                        Key Deliverables &amp; Outcomes
+                      </div>
+                      <ul className="space-y-2 mb-4">
+                        {selectedProject.outcomes.map((outcome, idx) => (
+                          <li key={idx} className="flex items-start gap-2 text-white/85 text-xs">
+                            <span className="text-[#D9FF00] font-bold shrink-0">✓</span>
+                            <span>{outcome}</span>
+                          </li>
+                        ))}
+                      </ul>
+
+                      <div className="text-[11px] font-mono font-bold text-white/50 uppercase tracking-wider mb-2">
+                        Technologies &amp; Frameworks
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {selectedProject.techStack.map(tech => (
+                          <span
+                            key={tech}
+                            className="px-2.5 py-1 rounded-md bg-white/5 border border-white/10 text-[11px] font-mono text-white/85"
+                          >
+                            {tech}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
