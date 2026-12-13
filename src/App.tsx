@@ -24,15 +24,10 @@ import {
   useSpreadProgress,
   HorizontalScroller,
   useMediaQuery,
-  StickySection,
-  ScrollSpotlight,
-  ScrollBorderGlow,
-  ScrollGradientText,
-  VerticalParallaxRow,
   ScrollProgressBar,
-  ElasticCard,
 } from "./scrollEffects";
-import { RadialMenuReveal } from "./RadialMenu";
+import { StatNodeNetwork } from "./components/StatNodeNetwork";
+import { ACTIVE_STAT_NETWORKS } from "./data/statNetworks";
 import {
   Download,
   Mail,
@@ -46,16 +41,6 @@ import {
   Layers,
   Cpu,
   Terminal,
-  Award,
-  FileText,
-  BarChart2,
-  Globe,
-  Zap,
-  CheckCircle,
-  Shield,
-  Heart,
-  Briefcase,
-  Info,
 } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
@@ -1326,65 +1311,36 @@ export default function App() {
 
               {/* Quantitative proof ribbon */}
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 mb-14">
-                {storyMetrics.map((stat, i) => (
-                  <ScrollReveal key={stat.label} delay={i * 0.04}>
-                    <RadialMenuReveal
-                      trigger={
-                        <ElasticCard
-                          className="p-6 flex flex-col justify-between h-full group cursor-default"
-                          scaleOnHover={1.02}
-                        >
-                          <LuxuryCard className="p-6 flex flex-col justify-between h-full">
-                            <div className="text-3xl md:text-4xl font-mono font-black tracking-tight tabular-nums text-white group-hover:text-[#D9FF00] transition-colors">
-                              <CountUp value={stat.val} />
-                            </div>
-                            <div className="mt-2">
-                              <div className="text-[10px] font-mono font-bold tracking-wider text-[#D9FF00] uppercase">
-                                {stat.label}
-                              </div>
-                              <div className="text-[9px] text-white/50 uppercase tracking-wide mt-0.5">
-                                {stat.sub}
-                              </div>
-                            </div>
-                          </LuxuryCard>
-                        </ElasticCard>
-                      }
-                      metricLabel={stat.label}
-                      items={
-                        stat.label === "ASSETS MANAGED" ?
-                          [
-                            { id: "wins", label: "Wins & Credentials", icon: <Award size={16} />, details: "Major client wins and certifications" },
-                            { id: "thought", label: "Thought Leadership", icon: <FileText size={16} />, details: "Whitepapers, articles, and industry insights" },
-                            { id: "marketing", label: "Marketing Materials", icon: <BarChart2 size={16} />, details: "Brochures, case studies, campaign assets" },
-                            { id: "gtm", label: "GTM Materials", icon: <Layers size={16} />, details: "Go-to-market strategies and sales enablement" },
-                            { id: "press", label: "Press Releases", icon: <Globe size={16} />, details: "Official company announcements" },
-                            { id: "news", label: "Newsletters", icon: <Mail size={16} />, details: "Internal and external communications" },
-                          ]
-                        : stat.label === "HOURS SAVED" ?
-                          [
-                            { id: "powerapps", label: "Power Apps Harvesting", icon: <Zap size={16} />, details: "Automated workflows reclaiming 2,000+ hours annually" },
-                            { id: "copilot", label: "Copilot Studio Agents", icon: <Cpu size={16} />, details: "AI agents summarizing deliverables against KPMG taxonomy" },
-                            { id: "approvals", label: "Automated Approvals", icon: <CheckCircle size={16} />, details: "Enterprise approval cycle automation" },
-                          ]
-                        : stat.label === "HONORS WON" ?
-                          [
-                            { id: "kudos1", label: "Kudos Award × 2", icon: <Award size={16} />, details: "Lean Six Sigma process re-engineering (2023, 2024)" },
-                            { id: "superteam", label: "Super Team Award", icon: <Shield size={16} />, details: "Cross-functional collaboration (2025)" },
-                            { id: "inclusion", label: "Ally of Inclusion", icon: <Heart size={16} />, details: "Diversity advocacy (2025)" },
-                            { id: "gurus", label: "Gurus@Work", icon: <Zap size={16} />, details: "Automation mentoring (2026)" },
-                          ]
-                        : stat.label === "YEARS EXPERIENCE" ?
-                          [
-                            { id: "kpmg", label: "KPMG", icon: <Briefcase size={16} />, details: "Business Associate (2026–Present)" },
-                            { id: "globallogic", label: "GlobalLogic", icon: <Cpu size={16} />, details: "Associate Analyst (2022–2023)" },
-                          ]
-                        : [
-                          { id: "default", label: "Details Not Available", icon: <Info size={16} /> }
-                        ]
-                      }
-                    />
-                  </ScrollReveal>
-                ))}
+                {storyMetrics.map((stat, i) => {
+                  const networkConfig = ACTIVE_STAT_NETWORKS[stat.label];
+                  const tileCard = (
+                    <LuxuryCard className="p-6 flex flex-col justify-between h-full group">
+                      <div className="text-3xl md:text-4xl font-mono font-black tracking-tight tabular-nums text-white group-hover:text-[#D9FF00] transition-colors">
+                        <CountUp value={stat.val} />
+                      </div>
+                      <div className="mt-2">
+                        <div className="text-[10px] font-mono font-bold tracking-wider text-[#D9FF00] uppercase">
+                          {stat.label}
+                        </div>
+                        <div className="text-[9px] text-white/50 uppercase tracking-wide mt-0.5">
+                          {stat.sub}
+                        </div>
+                      </div>
+                    </LuxuryCard>
+                  );
+
+                  return (
+                    <ScrollReveal key={stat.label} delay={i * 0.04} className="h-full">
+                      {networkConfig ? (
+                        <StatNodeNetwork config={networkConfig}>
+                          {tileCard}
+                        </StatNodeNetwork>
+                      ) : (
+                        tileCard
+                      )}
+                    </ScrollReveal>
+                  );
+                })}
               </div>
 
               {/* Equal-Height Unboxed Narrative & Executive Summary Block */}
