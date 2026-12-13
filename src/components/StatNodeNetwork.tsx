@@ -361,24 +361,28 @@ function buildSimulationNodes(
 
     // Tile half-extent along this ray (minimum clearance)
     const minRay = Math.hypot(
-      cosA * (tileRect.width * 0.5 + 84),
-      sinA * (tileRect.height * 0.5 + 68)
+      cosA * (tileRect.width * 0.5 + 72),
+      sinA * (tileRect.height * 0.5 + 58)
     );
-    const usableRunway = Math.max(40, rayLimit - minRay);
+
+    // Cohesive elliptical reach around the tile so lines stay crisp and never span the entire page
+    const reachX = isDense ? 385 : 300;
+    const reachY = isDense ? 270 : 220;
+    const ellipticalCap = 1 / Math.hypot(cosA / reachX, sinA / reachY);
+    const maxCap = Math.min(rayLimit * 0.9, ellipticalCap);
+    const usableRunway = Math.max(24, maxCap - minRay);
 
     const hasOwnChildren = parentIds.has(node.id);
-    // Parent nodes sit closer (30–50% of runway) so their sub-nodes can fan outward cleanly
+    // Parent nodes sit closer so their sub-nodes can fan outward cleanly
     const tierFactor = hasOwnChildren
-      ? 0.28 + rand() * 0.22
-      : (radialTiers[idx % radialTiers.length] - 0.55) * 1.45 + 0.32;
-    const clampedFactor = Math.max(0.18, Math.min(0.92, tierFactor));
+      ? 0.22 + rand() * 0.24
+      : (radialTiers[idx % radialTiers.length] - 0.55) * 1.4 + 0.28;
+    const clampedFactor = Math.max(0.15, Math.min(0.95, tierFactor));
 
-    // Cap max distance slightly for sparse tiles so lines stay crisp & balanced, while letting dense tiles use the whole canvas
-    const maxCap = isDense ? rayLimit * 0.94 : Math.min(rayLimit * 0.92, Math.max(vw * 0.42, 460));
     const targetDist = Math.min(maxCap, minRay + usableRunway * clampedFactor);
 
-    const rawX = cx + cosA * targetDist + (rand() - 0.5) * 32;
-    const rawY = cy + sinA * targetDist + (rand() - 0.5) * 28;
+    const rawX = cx + cosA * targetDist + (rand() - 0.5) * 24;
+    const rawY = cy + sinA * targetDist + (rand() - 0.5) * 20;
 
     posMap.set(node.id, {
       x: Math.max(minX, Math.min(maxX, rawX)),
@@ -406,13 +410,13 @@ function buildSimulationNodes(
       outAngle = Math.max(-Math.PI * 0.36, Math.min(Math.PI * 0.36, outAngle * 0.65));
     }
 
-    const fanSpread = siblingCount === 2 ? 0.95 : siblingCount >= 3 ? 1.35 : 0.4;
+    const fanSpread = siblingCount === 2 ? 0.9 : siblingCount >= 3 ? 1.25 : 0.38;
     const fanOffset =
       siblingCount === 1
-        ? (rand() - 0.5) * 0.4
-        : (siblingIdx / (siblingCount - 1) - 0.5) * fanSpread + (rand() - 0.5) * 0.16;
+        ? (rand() - 0.5) * 0.38
+        : (siblingIdx / (siblingCount - 1) - 0.5) * fanSpread + (rand() - 0.5) * 0.14;
     const childAngle = outAngle + fanOffset;
-    const dist = (isDense ? 145 : 175) + rand() * 48;
+    const dist = (isDense ? 130 : 148) + rand() * 34;
 
     posMap.set(child.id, {
       x: Math.max(minX, Math.min(maxX, parentPos.x + Math.cos(childAngle) * dist)),
@@ -421,18 +425,22 @@ function buildSimulationNodes(
   });
 
   // Tile exclusion zone
-  const exclLeft = tileRect.left - (isDense ? 76 : 88);
-  const exclRight = tileRect.right + (isDense ? 76 : 88);
-  const exclTop = tileRect.top - (isDense ? 66 : 74);
-  const exclBottom = tileRect.bottom + (isDense ? 66 : 74);
+  const exclLeft = tileRect.left - (isDense ? 70 : 76);
+  const exclRight = tileRect.right + (isDense ? 70 : 76);
+  const exclTop = tileRect.top - (isDense ? 60 : 66);
+  const exclBottom = tileRect.bottom + (isDense ? 60 : 66);
 
   // Elliptical node footprint covering circle + horizontal label + 20px drift
-  const compactScale = vw < 1150 ? 0.84 : 1;
-  const minDistX = (isDense ? 156 : 192) * compactScale;
-  const minDistY = (isDense ? 82 : 114) * compactScale;
+  const compactScale = vw < 1150 ? 0.85 : 1;
+  const minDistX = (isDense ? 150 : 172) * compactScale;
+  const minDistY = (isDense ? 78 : 98) * compactScale;
+
+  // Soft outer tether ellipse so repulsion resolves around the tile rather than flinging nodes across the page
+  const tetherX = isDense ? 420 : 325;
+  const tetherY = isDense ? 295 : 240;
 
   // Iterative collision-free force relaxation
-  const iterations = isDense ? 170 : 130;
+  const iterations = isDense ? 160 : 120;
   for (let iter = 0; iter < iterations; iter++) {
     // 1. Pairwise elliptical repulsion between all nodes
     for (let i = 0; i < flat.length; i++) {
@@ -460,17 +468,17 @@ function buildSimulationNodes(
       }
     }
 
-    // 2. Keep branching children tethered at a readable distance from their parent
+    // 2. Keep branching children tethered at a crisp readable distance from their parent
     for (const child of children) {
       const p = posMap.get(child.parentId!)!;
       const c = posMap.get(child.id)!;
       const dx = c.x - p.x;
       const dy = c.y - p.y;
       const d = Math.hypot(dx, dy) || 1;
-      const maxChildDist = isDense ? 220 : 255;
-      const minChildDist = isDense ? 128 : 150;
+      const maxChildDist = isDense ? 185 : 205;
+      const minChildDist = isDense ? 118 : 132;
       if (d > maxChildDist) {
-        const pull = (d - maxChildDist) * 0.15;
+        const pull = (d - maxChildDist) * 0.18;
         c.x -= (dx / d) * pull;
         c.y -= (dy / d) * pull;
       } else if (d < minChildDist) {
@@ -480,9 +488,21 @@ function buildSimulationNodes(
       }
     }
 
-    // 3. Push nodes outside hovered tile exclusion box + clamp strictly inside viewport
+    // 3. Soft outer tether + tile exclusion + viewport clamping
     for (const n of flat) {
       const p = posMap.get(n.id)!;
+
+      // Gently pull primary nodes back if pushed beyond the cohesive elliptical reach
+      if (n.depth === 0) {
+        const rdx = (p.x - cx) / tetherX;
+        const rdy = (p.y - cy) / tetherY;
+        const ellR = Math.hypot(rdx, rdy);
+        if (ellR > 1) {
+          const excess = (ellR - 1) / ellR;
+          p.x -= (p.x - cx) * excess * 0.22;
+          p.y -= (p.y - cy) * excess * 0.22;
+        }
+      }
 
       if (p.x > exclLeft && p.x < exclRight && p.y > exclTop && p.y < exclBottom) {
         const dLeft = Math.abs(p.x - exclLeft);
