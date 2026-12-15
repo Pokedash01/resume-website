@@ -673,7 +673,9 @@ const toolkitBento = [
   {
     category: "Microsoft Power Platform",
     tagline: "High-Scale Low-Code Engineering",
-    icon: <Cpu className="text-[#D9FF00]" size={18} />,
+    iconType: "cpu" as const,
+    accent: "#D9FF00",
+    icon: <Cpu className="text-[#D9FF00]" size={20} />,
     items: [
       "Power Apps",
       "Power Automate",
@@ -684,7 +686,9 @@ const toolkitBento = [
   {
     category: "Copilot & Agentic GenAI",
     tagline: "Autonomous Workflow Intelligence",
-    icon: <Sparkles className="text-[#A855F7]" size={18} />,
+    iconType: "sparkles" as const,
+    accent: "#A855F7",
+    icon: <Sparkles className="text-[#A855F7]" size={20} />,
     items: [
       "Microsoft Copilot Studio",
       "Agentic Orchestration",
@@ -695,7 +699,9 @@ const toolkitBento = [
   {
     category: "Enterprise Ecosystem",
     tagline: "Collaborative Data Backbones",
-    icon: <Layers className="text-[#34D399]" size={18} />,
+    iconType: "layers" as const,
+    accent: "#34D399",
+    icon: <Layers className="text-[#34D399]" size={20} />,
     items: [
       "SharePoint Online Ecosystem",
       "Advanced Excel and VBA Macros",
@@ -706,7 +712,9 @@ const toolkitBento = [
   {
     category: "Lean Six Sigma & Delivery",
     tagline: "Quantified Process Excellence",
-    icon: <Terminal className="text-[#F59E0B]" size={18} />,
+    iconType: "terminal" as const,
+    accent: "#F59E0B",
+    icon: <Terminal className="text-[#F59E0B]" size={20} />,
     items: [
       "DMAIC Process Re-engineering",
       "RFP & RFI Bid Management",
@@ -723,23 +731,73 @@ const ToolkitCard = memo(function ToolkitCard({
   bento: typeof toolkitBento[number];
   className?: string;
 }) {
-  return (
-    <LuxuryCard className={`p-6 md:p-7 flex flex-col justify-between h-full group ${className}`}>
-      <div>
-        <div className="flex items-center justify-between mb-3.5">
-          <div className="p-2 rounded-xl bg-white/5 border border-white/10 group-hover:border-[#D9FF00]/40 transition-colors">
-            {bento.icon}
-          </div>
-          <span className="text-xs font-mono font-bold text-[#D9FF00] bg-[#D9FF00]/10 px-2.5 py-0.5 rounded-md">
-            {bento.metric}
-          </span>
-        </div>
+  const [hovered, setHovered] = useState(false);
+  const shouldReduceMotion = useReducedMotion();
 
-        <h3 className="text-lg font-bold text-white mb-0.5 group-hover:text-[#D9FF00] transition-colors">
-          {bento.category}
-        </h3>
-        <div className="text-[11px] font-mono text-white/50 uppercase tracking-wider mb-4">
-          {bento.tagline}
+  const iconMotion = useMemo(() => {
+    if (shouldReduceMotion || !hovered) {
+      return { rotate: 0, scale: 1, x: 0, y: 0 };
+    }
+    switch (bento.iconType) {
+      case "cpu":
+        return { rotate: 90, scale: 1.12, x: 0, y: 0 };
+      case "sparkles":
+        return { rotate: [0, -16, 14, -6, 0], scale: [1, 1.24, 1.1, 1.16], x: 0, y: 0 };
+      case "layers":
+        return { rotate: 0, scale: 1.12, x: 0, y: [0, -4, 1, -2.5] };
+      case "terminal":
+        return { rotate: 0, scale: 1.12, x: [0, 3, -1, 1.5], y: 0 };
+    }
+  }, [bento.iconType, hovered, shouldReduceMotion]);
+
+  const iconTransition = useMemo(() => {
+    if (bento.iconType === "cpu") {
+      return { type: "spring" as const, stiffness: 260, damping: 18 };
+    }
+    return { duration: 0.52, ease: EASE_DECEL };
+  }, [bento.iconType]);
+
+  return (
+    <LuxuryCard
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      className={`p-6 md:p-7 flex flex-col justify-between h-full group ${className}`}
+    >
+      <div>
+        {/* Title & Subline on the left, animated Icon on the right */}
+        <div className="flex items-start justify-between gap-4 mb-5">
+          <div className="min-w-0">
+            <h3 className="text-lg font-bold text-white leading-snug mb-1 group-hover:text-[#D9FF00] transition-colors">
+              {bento.category}
+            </h3>
+            <div className="text-[11px] font-mono text-white/50 uppercase tracking-wider">
+              {bento.tagline}
+            </div>
+          </div>
+
+          <motion.div
+            animate={
+              shouldReduceMotion
+                ? undefined
+                : {
+                    scale: hovered ? 1.08 : 1,
+                    borderColor: hovered ? `${bento.accent}66` : "rgba(255,255,255,0.1)",
+                    boxShadow: hovered
+                      ? `0 0 22px ${bento.accent}33`
+                      : "0 0 0px rgba(0,0,0,0)",
+                  }
+            }
+            transition={{ duration: 0.25, ease: EASE_DECEL }}
+            className="p-2.5 rounded-xl bg-white/5 border border-white/10 shrink-0 flex items-center justify-center"
+          >
+            <motion.div
+              animate={iconMotion}
+              transition={iconTransition}
+              className="flex items-center justify-center"
+            >
+              {bento.icon}
+            </motion.div>
+          </motion.div>
         </div>
 
         <ul className="space-y-2">
@@ -750,6 +808,12 @@ const ToolkitCard = memo(function ToolkitCard({
             </li>
           ))}
         </ul>
+      </div>
+
+      <div className="mt-5 pt-3.5 border-t border-white/5 flex items-center justify-end">
+        <span className="text-xs font-mono font-bold text-[#D9FF00] tracking-wide tabular-nums">
+          {bento.metric}
+        </span>
       </div>
     </LuxuryCard>
   );
