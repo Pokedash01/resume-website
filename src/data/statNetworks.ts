@@ -33,7 +33,8 @@ export type NetworkIconKey =
   | "radio"
   | "tv"
   | "flask"
-  | "trendingUp";
+  | "trendingUp"
+  | "shoppingBag";
 
 export interface NetworkNodeItem {
   id: string;
@@ -155,10 +156,10 @@ export const EDITABLE_SECTORS_LIST: NetworkNodeItem[] = [
     icon: "tv",
   },
   {
-    id: "sector-private-enterprise",
-    label: "Private Enterprise",
-    detail: "High-growth private businesses and family-owned enterprises.",
-    icon: "briefcase",
+    id: "sector-consumer-retail-leisure",
+    label: "Consumer, Retail and Leisure",
+    detail: "Consumer markets, retail brands, hospitality, and leisure sector engagements.",
+    icon: "shoppingBag",
   },
 ];
 

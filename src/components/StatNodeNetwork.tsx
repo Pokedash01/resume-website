@@ -53,6 +53,7 @@ import {
   Tv,
   FlaskConical,
   TrendingUp,
+  ShoppingBag,
   X,
 } from "lucide-react";
 import type {
@@ -118,6 +119,8 @@ function renderNetworkIcon(key: NetworkIconKey, size = 18): ReactNode {
       return <FlaskConical size={size} />;
     case "trendingUp":
       return <TrendingUp size={size} />;
+    case "shoppingBag":
+      return <ShoppingBag size={size} />;
     case "sparkles":
     default:
       return <Sparkles size={size} />;
@@ -186,6 +189,10 @@ interface SimNode {
   // Live animated position (exact geometric center of the icon circle)
   x: number;
   y: number;
+  // Exact visual footprint around icon circle center (for zero-overlap clamping)
+  halfW: number;
+  topExt: number;
+  botExt: number;
   // Independent drift parameters (10px to 20px excursion)
   ampX: number;
   ampY: number;
@@ -199,6 +206,53 @@ interface SimNode {
   // Traveling glowing pulse dots along the straight line
   dotPhase: number;
   dotSpeed: number;
+}
+
+interface NodeFootprint {
+  halfW: number;
+  topExt: number;
+  botExt: number;
+  driftPadX: number;
+  driftPadY: number;
+}
+
+/**
+ * Estimates the exact rendered visual bounding box of a node relative to its icon circle center,
+ * accounting for circle size, monospace label length, optional meta sub-line, and drift excursion.
+ */
+function estimateNodeFootprint(
+  node: FlatNode,
+  isDense: boolean,
+  reducedMotion: boolean
+): NodeFootprint {
+  const circleR = isDense
+    ? node.depth === 0
+      ? 20
+      : 18
+    : node.depth === 0
+      ? 24
+      : 20;
+
+  // Monospace font-semibold tracking-wide character width + px-2.5 (20px) + border + safety cushion
+  const charW = isDense ? 6.7 : 7.4;
+  const labelW = node.item.label.length * charW + 26;
+  const metaW = node.item.meta ? node.item.meta.length * 6.0 + 26 : 0;
+  const boxW = Math.max(circleR * 2 + 8, labelW, metaW);
+
+  const labelH = node.item.meta ? 36 : 24;
+  const gapY = 6; // mt-1.5
+
+  // Each node's half-clearance includes its max live drift excursion so drifting nodes never touch
+  const driftPadX = reducedMotion ? 8 : isDense ? 14 : 18;
+  const driftPadY = reducedMotion ? 8 : isDense ? 14 : 18;
+
+  return {
+    halfW: boxW / 2 + 4,
+    topExt: circleR + 6,
+    botExt: circleR + gapY + labelH + 6,
+    driftPadX,
+    driftPadY,
+  };
 }
 
 function flattenNodes(nodes: NetworkNodeItem[]): FlatNode[] {
@@ -267,18 +321,37 @@ function buildSimulationNodes(
   reducedMotion: boolean
 ): SimNode[] {
   const flat = flattenNodes(config.nodes);
-  const rand = mulberry32(hashString(config.id + ":" + flat.length + ":v3"));
+  const rand = mulberry32(hashString(config.id + ":" + flat.length + ":v4"));
   const isDense = flat.length >= 10;
 
   const cx = tileRect.left + tileRect.width / 2;
   const cy = tileRect.top + tileRect.height / 2;
 
-  // Safe screen margins (accommodates circle + horizontal label + 20px drift)
+  // Precompute exact per-node visual footprints (icon circle + full label width + drift cushion)
+  const fpMap = new Map<string, NodeFootprint>();
+  for (const n of flat) {
+    fpMap.set(n.id, estimateNodeFootprint(n, isDense, reducedMotion));
+  }
+
+  const edgeMargin = 14;
+  const clampNodePos = (id: string, x: number, y: number) => {
+    const fp = fpMap.get(id)!;
+    const minNodeX = fp.halfW + fp.driftPadX + edgeMargin;
+    const maxNodeX = Math.max(minNodeX + 20, vw - fp.halfW - fp.driftPadX - edgeMargin);
+    const minNodeY = fp.topExt + fp.driftPadY + edgeMargin;
+    const maxNodeY = Math.max(minNodeY + 20, vh - fp.botExt - fp.driftPadY - edgeMargin);
+    return {
+      x: Math.max(minNodeX, Math.min(maxNodeX, x)),
+      y: Math.max(minNodeY, Math.min(maxNodeY, y)),
+    };
+  };
+
+  // Safe nominal screen bounds for initial ray measurement
   const padX = isDense
-    ? Math.min(108, Math.max(84, vw * 0.075))
-    : Math.min(118, Math.max(88, vw * 0.085));
-  const padTop = isDense ? 66 : Math.min(90, Math.max(68, vh * 0.085));
-  const padBottom = isDense ? 78 : Math.min(100, Math.max(78, vh * 0.095));
+    ? Math.min(118, Math.max(92, vw * 0.08))
+    : Math.min(122, Math.max(92, vw * 0.085));
+  const padTop = isDense ? 56 : Math.min(84, Math.max(62, vh * 0.08));
+  const padBottom = isDense ? 76 : Math.min(96, Math.max(76, vh * 0.095));
 
   const minX = padX;
   const maxX = Math.max(minX + 80, vw - padX);
@@ -318,7 +391,7 @@ function buildSimulationNodes(
 
   // Shuffle tier pairings so the pattern is genuinely irregular (never circular or monotonic)
   const radialTiers = isDense
-    ? [0.56, 0.92, 0.72, 1.0, 0.64, 0.88, 0.78, 0.96, 0.6, 0.85]
+    ? [0.58, 0.94, 0.72, 1.0, 0.64, 0.88, 0.78, 0.96, 0.62, 0.86]
     : [0.66, 1.0, 0.78, 0.94, 0.7, 0.98, 0.84];
 
   const slotIndices = primaries.map((_, i) => i);
@@ -338,13 +411,13 @@ function buildSimulationNodes(
 
     // Irregular angular jitter breaks equal spacing
     const stepAngle = angleSpan / Math.max(3, primaries.length);
-    const jitter = (rand() - 0.5) * stepAngle * 0.56;
+    const jitter = (rand() - 0.5) * stepAngle * 0.48;
     const angle = angleStart + frac * angleSpan + jitter;
 
     const cosA = Math.cos(angle);
     const sinA = Math.sin(angle);
 
-    // Measure actual directional runway to the viewport boundary along this ray!
+    // Measure actual directional runway to the viewport boundary along this ray
     const distToXEdge =
       cosA > 0.02
         ? (maxX - cx) / cosA
@@ -361,33 +434,30 @@ function buildSimulationNodes(
 
     // Tile half-extent along this ray (minimum clearance)
     const minRay = Math.hypot(
-      cosA * (tileRect.width * 0.5 + 72),
-      sinA * (tileRect.height * 0.5 + 58)
+      cosA * (tileRect.width * 0.5 + 80),
+      sinA * (tileRect.height * 0.5 + 66)
     );
 
     // Cohesive elliptical reach around the tile so lines stay crisp and never span the entire page
-    const reachX = isDense ? 385 : 300;
-    const reachY = isDense ? 270 : 220;
+    const reachX = isDense ? 430 : 300;
+    const reachY = isDense ? 305 : 220;
     const ellipticalCap = 1 / Math.hypot(cosA / reachX, sinA / reachY);
-    const maxCap = Math.min(rayLimit * 0.9, ellipticalCap);
+    const maxCap = Math.min(rayLimit * 0.92, ellipticalCap);
     const usableRunway = Math.max(24, maxCap - minRay);
 
     const hasOwnChildren = parentIds.has(node.id);
     // Parent nodes sit closer so their sub-nodes can fan outward cleanly
     const tierFactor = hasOwnChildren
-      ? 0.22 + rand() * 0.24
-      : (radialTiers[idx % radialTiers.length] - 0.55) * 1.4 + 0.28;
+      ? 0.2 + rand() * 0.18
+      : (radialTiers[idx % radialTiers.length] - 0.55) * 1.4 + 0.3;
     const clampedFactor = Math.max(0.15, Math.min(0.95, tierFactor));
 
     const targetDist = Math.min(maxCap, minRay + usableRunway * clampedFactor);
 
-    const rawX = cx + cosA * targetDist + (rand() - 0.5) * 24;
-    const rawY = cy + sinA * targetDist + (rand() - 0.5) * 20;
+    const rawX = cx + cosA * targetDist + (rand() - 0.5) * 22;
+    const rawY = cy + sinA * targetDist + (rand() - 0.5) * 18;
 
-    posMap.set(node.id, {
-      x: Math.max(minX, Math.min(maxX, rawX)),
-      y: Math.max(minY, Math.min(maxY, rawY)),
-    });
+    posMap.set(node.id, clampNodePos(node.id, rawX, rawY));
   });
 
   // Place branching child nodes (depth 1) fanning outward from their parent node into open space
@@ -410,115 +480,206 @@ function buildSimulationNodes(
       outAngle = Math.max(-Math.PI * 0.36, Math.min(Math.PI * 0.36, outAngle * 0.65));
     }
 
-    const fanSpread = siblingCount === 2 ? 0.9 : siblingCount >= 3 ? 1.25 : 0.38;
+    const fanSpread = siblingCount === 2 ? 1.05 : siblingCount >= 3 ? 1.55 : 0.38;
     const fanOffset =
       siblingCount === 1
         ? (rand() - 0.5) * 0.38
-        : (siblingIdx / (siblingCount - 1) - 0.5) * fanSpread + (rand() - 0.5) * 0.14;
+        : (siblingIdx / (siblingCount - 1) - 0.5) * fanSpread + (rand() - 0.5) * 0.12;
     const childAngle = outAngle + fanOffset;
-    const dist = (isDense ? 130 : 148) + rand() * 34;
+    const dist = (isDense ? 158 : 152) + rand() * 32;
 
-    posMap.set(child.id, {
-      x: Math.max(minX, Math.min(maxX, parentPos.x + Math.cos(childAngle) * dist)),
-      y: Math.max(minY, Math.min(maxY, parentPos.y + Math.sin(childAngle) * dist)),
-    });
+    posMap.set(
+      child.id,
+      clampNodePos(
+        child.id,
+        parentPos.x + Math.cos(childAngle) * dist,
+        parentPos.y + Math.sin(childAngle) * dist
+      )
+    );
   });
 
-  // Tile exclusion zone
-  const exclLeft = tileRect.left - (isDense ? 70 : 76);
-  const exclRight = tileRect.right + (isDense ? 70 : 76);
-  const exclTop = tileRect.top - (isDense ? 60 : 66);
-  const exclBottom = tileRect.bottom + (isDense ? 60 : 66);
-
-  // Elliptical node footprint covering circle + horizontal label + 20px drift
-  const compactScale = vw < 1150 ? 0.85 : 1;
-  const minDistX = (isDense ? 150 : 172) * compactScale;
-  const minDistY = (isDense ? 78 : 98) * compactScale;
-
   // Soft outer tether ellipse so repulsion resolves around the tile rather than flinging nodes across the page
-  const tetherX = isDense ? 420 : 325;
-  const tetherY = isDense ? 295 : 240;
+  const tetherX = isDense ? 465 : 330;
+  const tetherY = isDense ? 325 : 245;
 
-  // Iterative collision-free force relaxation
-  const iterations = isDense ? 160 : 120;
-  for (let iter = 0; iter < iterations; iter++) {
-    // 1. Pairwise elliptical repulsion between all nodes
-    for (let i = 0; i < flat.length; i++) {
-      const a = posMap.get(flat[i].id)!;
-      for (let j = i + 1; j < flat.length; j++) {
-        const b = posMap.get(flat[j].id)!;
-        let dx = b.x - a.x;
-        let dy = b.y - a.y;
-        if (Math.abs(dx) < 0.1 && Math.abs(dy) < 0.1) {
-          dx = (rand() - 0.5) * 4;
-          dy = (rand() - 0.5) * 4;
+  // Helper: exact AABB separation push between node A and node B (Minimum Translation Vector)
+  const separatePair = (
+    idA: string,
+    idB: string,
+    depthA: 0 | 1,
+    depthB: 0 | 1,
+    strength: number
+  ) => {
+    const a = posMap.get(idA)!;
+    const b = posMap.get(idB)!;
+    const fpA = fpMap.get(idA)!;
+    const fpB = fpMap.get(idB)!;
+
+    let dx = b.x - a.x;
+    let dy = b.y - a.y;
+    if (Math.abs(dx) < 0.01 && Math.abs(dy) < 0.01) {
+      dx = (rand() - 0.5) * 4;
+      dy = (rand() - 0.5) * 4;
+    }
+
+    const reqX = fpA.halfW + fpB.halfW + fpA.driftPadX + fpB.driftPadX;
+    // Asymmetric vertical clearance because labels sit underneath the icon circle
+    const reqY =
+      a.y <= b.y
+        ? fpA.botExt + fpB.topExt + fpA.driftPadY + fpB.driftPadY
+        : fpB.botExt + fpA.topExt + fpA.driftPadY + fpB.driftPadY;
+
+    const overlapX = reqX - Math.abs(dx);
+    const overlapY = reqY - Math.abs(dy);
+
+    if (overlapX > 0 && overlapY > 0) {
+      // Slightly heavier weight on parent so children cleanly fan away from their parent
+      let wA = depthA === 0 && depthB === 1 ? 0.36 : depthA === 1 && depthB === 0 ? 0.64 : 0.5;
+      let wB = 1 - wA;
+
+      // Resolve along the Minimum Translation Vector axis (prefers vertical nudge for wide labels)
+      if (overlapY <= overlapX * 0.85) {
+        const signY = dy >= 0 ? 1 : -1;
+        const aMinY = fpA.topExt + fpA.driftPadY + edgeMargin + 2;
+        const aMaxY = vh - fpA.botExt - fpA.driftPadY - edgeMargin - 2;
+        const bMinY = fpB.topExt + fpB.driftPadY + edgeMargin + 2;
+        const bMaxY = vh - fpB.botExt - fpB.driftPadY - edgeMargin - 2;
+        const aPinned = (signY > 0 && a.y <= aMinY) || (signY < 0 && a.y >= aMaxY);
+        const bPinned = (signY > 0 && b.y >= bMaxY) || (signY < 0 && b.y <= bMinY);
+        if (aPinned && !bPinned) {
+          wA = 0.05;
+          wB = 0.95;
+        } else if (bPinned && !aPinned) {
+          wA = 0.95;
+          wB = 0.05;
         }
-        const nx = dx / minDistX;
-        const ny = dy / minDistY;
-        const ellDist = Math.hypot(nx, ny);
-        if (ellDist < 1 && ellDist > 0.0001) {
-          const push = (1 - ellDist) * 0.45;
-          const pushX = (nx / ellDist) * minDistX * push;
-          const pushY = (ny / ellDist) * minDistY * push;
-          a.x -= pushX;
-          a.y -= pushY;
-          b.x += pushX;
-          b.y += pushY;
+        const shiftY = overlapY * strength;
+        a.y -= signY * shiftY * wA;
+        b.y += signY * shiftY * wB;
+        // Gentle lateral glide if both are vertically pinned so they slip past each other
+        if (aPinned && bPinned) {
+          const signX = dx >= 0 ? 1 : -1;
+          a.x -= signX * overlapX * 0.25;
+          b.x += signX * overlapX * 0.25;
+        }
+      } else {
+        const signX = dx >= 0 ? 1 : -1;
+        const aMinX = fpA.halfW + fpA.driftPadX + edgeMargin + 2;
+        const aMaxX = vw - fpA.halfW - fpA.driftPadX - edgeMargin - 2;
+        const bMinX = fpB.halfW + fpB.driftPadX + edgeMargin + 2;
+        const bMaxX = vw - fpB.halfW - fpB.driftPadX - edgeMargin - 2;
+        const aPinned = (signX > 0 && a.x <= aMinX) || (signX < 0 && a.x >= aMaxX);
+        const bPinned = (signX > 0 && b.x >= bMaxX) || (signX < 0 && b.x <= bMinX);
+        if (aPinned && !bPinned) {
+          wA = 0.05;
+          wB = 0.95;
+        } else if (bPinned && !aPinned) {
+          wA = 0.95;
+          wB = 0.05;
+        }
+        const shiftX = overlapX * strength;
+        a.x -= signX * shiftX * wA;
+        b.x += signX * shiftX * wB;
+        if (aPinned && bPinned) {
+          const signY = dy >= 0 ? 1 : -1;
+          a.y -= signY * overlapY * 0.25;
+          b.y += signY * overlapY * 0.25;
         }
       }
     }
+  };
 
-    // 2. Keep branching children tethered at a crisp readable distance from their parent
+  // Helper: push node completely outside the hovered stat tile's visual exclusion box
+  const enforceTileExclusion = (id: string) => {
+    const p = posMap.get(id)!;
+    const fp = fpMap.get(id)!;
+    const tileGap = 14;
+    const exclLeft = tileRect.left - fp.halfW - fp.driftPadX - tileGap;
+    const exclRight = tileRect.right + fp.halfW + fp.driftPadX + tileGap;
+    const exclTop = tileRect.top - fp.botExt - fp.driftPadY - tileGap;
+    const exclBottom = tileRect.bottom + fp.topExt + fp.driftPadY + tileGap;
+
+    if (p.x > exclLeft && p.x < exclRight && p.y > exclTop && p.y < exclBottom) {
+      const minNodeX = fp.halfW + fp.driftPadX + edgeMargin;
+      const maxNodeX = Math.max(minNodeX + 20, vw - fp.halfW - fp.driftPadX - edgeMargin);
+      const minNodeY = fp.topExt + fp.driftPadY + edgeMargin;
+      const maxNodeY = Math.max(minNodeY + 20, vh - fp.botExt - fp.driftPadY - edgeMargin);
+
+      const dLeft = exclLeft >= minNodeX ? Math.abs(p.x - exclLeft) : Infinity;
+      const dRight = exclRight <= maxNodeX ? Math.abs(exclRight - p.x) : Infinity;
+      const dTop = exclTop >= minNodeY ? Math.abs(p.y - exclTop) : Infinity;
+      const dBottom = exclBottom <= maxNodeY ? Math.abs(exclBottom - p.y) : Infinity;
+
+      const m = Math.min(dLeft, dRight, dTop, dBottom);
+      if (m === dTop) p.y = exclTop - 2;
+      else if (m === dBottom) p.y = exclBottom + 2;
+      else if (m === dLeft) p.x = exclLeft - 2;
+      else if (m === dRight) p.x = exclRight + 2;
+      else p.y = availBottom >= availTop ? exclBottom + 2 : exclTop - 2;
+    }
+
+    const clamped = clampNodePos(id, p.x, p.y);
+    p.x = clamped.x;
+    p.y = clamped.y;
+  };
+
+  // Phase 1: Cohesive force relaxation (AABB separation + child/parent tether + outer tether)
+  const mainIterations = isDense ? 150 : 110;
+  for (let iter = 0; iter < mainIterations; iter++) {
+    // 1. Exact AABB pairwise separation
+    for (let i = 0; i < flat.length; i++) {
+      for (let j = i + 1; j < flat.length; j++) {
+        separatePair(flat[i].id, flat[j].id, flat[i].depth, flat[j].depth, 0.52);
+      }
+    }
+
+    // 2. Keep branching children tethered near their parent without pulling them into overlap
     for (const child of children) {
       const p = posMap.get(child.parentId!)!;
       const c = posMap.get(child.id)!;
       const dx = c.x - p.x;
       const dy = c.y - p.y;
       const d = Math.hypot(dx, dy) || 1;
-      const maxChildDist = isDense ? 185 : 205;
-      const minChildDist = isDense ? 118 : 132;
+      const maxChildDist = isDense ? 235 : 215;
+      const minChildDist = isDense ? 130 : 136;
       if (d > maxChildDist) {
-        const pull = (d - maxChildDist) * 0.18;
+        const pull = (d - maxChildDist) * 0.14;
         c.x -= (dx / d) * pull;
         c.y -= (dy / d) * pull;
       } else if (d < minChildDist) {
-        const push = (minChildDist - d) * 0.22;
+        const push = (minChildDist - d) * 0.2;
         c.x += (dx / d) * push;
         c.y += (dy / d) * push;
       }
     }
 
-    // 3. Soft outer tether + tile exclusion + viewport clamping
+    // 3. Soft outer tether + tile exclusion + exact per-node viewport clamping
     for (const n of flat) {
       const p = posMap.get(n.id)!;
-
-      // Gently pull primary nodes back if pushed beyond the cohesive elliptical reach
       if (n.depth === 0) {
         const rdx = (p.x - cx) / tetherX;
         const rdy = (p.y - cy) / tetherY;
         const ellR = Math.hypot(rdx, rdy);
         if (ellR > 1) {
           const excess = (ellR - 1) / ellR;
-          p.x -= (p.x - cx) * excess * 0.22;
-          p.y -= (p.y - cy) * excess * 0.22;
+          p.x -= (p.x - cx) * excess * 0.16;
+          p.y -= (p.y - cy) * excess * 0.16;
         }
       }
+      enforceTileExclusion(n.id);
+    }
+  }
 
-      if (p.x > exclLeft && p.x < exclRight && p.y > exclTop && p.y < exclBottom) {
-        const dLeft = Math.abs(p.x - exclLeft);
-        const dRight = Math.abs(exclRight - p.x);
-        const dTop = Math.abs(p.y - exclTop);
-        const dBottom = Math.abs(exclBottom - p.y);
-        const m = Math.min(dLeft, dRight, dTop, dBottom);
-        if (m === dTop && exclTop >= minY) p.y = exclTop - 6;
-        else if (m === dBottom && exclBottom <= maxY) p.y = exclBottom + 6;
-        else if (m === dLeft && exclLeft >= minX) p.x = exclLeft - 6;
-        else if (exclRight <= maxX) p.x = exclRight + 6;
-        else p.y = availBottom >= availTop ? exclBottom + 6 : exclTop - 6;
+  // Phase 2: Strict zero-overlap polish pass (no inward pull, only AABB separation + tile/viewport bounds)
+  const polishIterations = isDense ? 70 : 40;
+  for (let iter = 0; iter < polishIterations; iter++) {
+    for (let i = 0; i < flat.length; i++) {
+      for (let j = i + 1; j < flat.length; j++) {
+        separatePair(flat[i].id, flat[j].id, flat[i].depth, flat[j].depth, 0.72);
       }
-
-      p.x = Math.max(minX, Math.min(maxX, p.x));
-      p.y = Math.max(minY, Math.min(maxY, p.y));
+    }
+    for (const n of flat) {
+      enforceTileExclusion(n.id);
     }
   }
 
@@ -526,9 +687,10 @@ function buildSimulationNodes(
 
   return flat.map((node, idx) => {
     const pos = posMap.get(node.id)!;
-    // Independent organic drift: strictly 10–19px in both X and Y
-    const ampX = reducedMotion ? 0 : (isDense ? 10 : 11) + rand() * (isDense ? 6 : 8);
-    const ampY = reducedMotion ? 0 : (isDense ? 10 : 11) + rand() * (isDense ? 6 : 8);
+    const fp = fpMap.get(node.id)!;
+    // Independent organic drift: strictly 10–19px in X & Y (bounded inside driftPad so nodes never touch)
+    const ampX = reducedMotion ? 0 : (isDense ? 10 : 11) + rand() * (isDense ? 3.5 : 6.5);
+    const ampY = reducedMotion ? 0 : (isDense ? 10 : 11) + rand() * (isDense ? 3.5 : 6.5);
     const freqX = 0.44 + rand() * 0.46;
     const freqY = 0.48 + rand() * 0.48;
     const phaseX = rand() * Math.PI * 2;
@@ -555,6 +717,9 @@ function buildSimulationNodes(
       baseY: pos.y,
       x: pos.x,
       y: pos.y,
+      halfW: fp.halfW,
+      topExt: fp.topExt,
+      botExt: fp.botExt,
       ampX,
       ampY,
       freqX,
@@ -671,8 +836,8 @@ const DesktopNetworkOverlay = memo(function DesktopNetworkOverlay({
             (0.78 * Math.cos(tSec * n.freqY + n.phaseY) +
               0.22 * Math.sin(tSec * n.freqY * 1.53 + n.phaseY * 0.8));
 
-          n.x = Math.max(60, Math.min(vw - 60, n.baseX + dx));
-          n.y = Math.max(52, Math.min(vh - 70, n.baseY + dy));
+          n.x = Math.max(n.halfW + 8, Math.min(vw - n.halfW - 8, n.baseX + dx));
+          n.y = Math.max(n.topExt + 8, Math.min(vh - n.botExt - 8, n.baseY + dy));
         } else {
           n.x = n.baseX;
           n.y = n.baseY;
