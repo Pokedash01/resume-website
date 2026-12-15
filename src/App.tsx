@@ -764,40 +764,46 @@ const ToolkitCard = memo(function ToolkitCard({
       className={`p-6 md:p-7 flex flex-col justify-between h-full group ${className}`}
     >
       <div>
-        {/* Title & Subline on the left, animated Icon on the right */}
-        <div className="flex items-start justify-between gap-4 mb-5">
-          <div className="min-w-0">
-            <h3 className="text-lg font-bold text-white leading-snug mb-1 group-hover:text-[#D9FF00] transition-colors">
-              {bento.category}
-            </h3>
-            <div className="text-[11px] font-mono text-white/50 uppercase tracking-wider">
-              {bento.tagline}
+        {/* Animated Icon on left of Title & Subline, Metric aligned on right */}
+        <div className="flex items-start justify-between gap-3 mb-5">
+          <div className="flex items-start gap-3.5 min-w-0">
+            <motion.div
+              animate={
+                shouldReduceMotion
+                  ? undefined
+                  : {
+                      scale: hovered ? 1.08 : 1,
+                      borderColor: hovered ? `${bento.accent}66` : "rgba(255,255,255,0.1)",
+                      boxShadow: hovered
+                        ? `0 0 22px ${bento.accent}33`
+                        : "0 0 0px rgba(0,0,0,0)",
+                    }
+              }
+              transition={{ duration: 0.25, ease: EASE_DECEL }}
+              className="p-2.5 rounded-xl bg-white/5 border border-white/10 shrink-0 mt-0.5 flex items-center justify-center"
+            >
+              <motion.div
+                animate={iconMotion}
+                transition={iconTransition}
+                className="flex items-center justify-center"
+              >
+                {bento.icon}
+              </motion.div>
+            </motion.div>
+
+            <div className="min-w-0">
+              <h3 className="text-lg font-bold text-white leading-snug mb-0.5 group-hover:text-[#D9FF00] transition-colors">
+                {bento.category}
+              </h3>
+              <div className="text-[11px] font-mono text-white/50 uppercase tracking-wider">
+                {bento.tagline}
+              </div>
             </div>
           </div>
 
-          <motion.div
-            animate={
-              shouldReduceMotion
-                ? undefined
-                : {
-                    scale: hovered ? 1.08 : 1,
-                    borderColor: hovered ? `${bento.accent}66` : "rgba(255,255,255,0.1)",
-                    boxShadow: hovered
-                      ? `0 0 22px ${bento.accent}33`
-                      : "0 0 0px rgba(0,0,0,0)",
-                  }
-            }
-            transition={{ duration: 0.25, ease: EASE_DECEL }}
-            className="p-2.5 rounded-xl bg-white/5 border border-white/10 shrink-0 flex items-center justify-center"
-          >
-            <motion.div
-              animate={iconMotion}
-              transition={iconTransition}
-              className="flex items-center justify-center"
-            >
-              {bento.icon}
-            </motion.div>
-          </motion.div>
+          <span className="text-xs font-mono font-bold text-[#D9FF00] bg-[#D9FF00]/10 px-2.5 py-0.5 rounded-md whitespace-nowrap shrink-0 tabular-nums mt-0.5">
+            {bento.metric}
+          </span>
         </div>
 
         <ul className="space-y-2">
@@ -808,12 +814,6 @@ const ToolkitCard = memo(function ToolkitCard({
             </li>
           ))}
         </ul>
-      </div>
-
-      <div className="mt-5 pt-3.5 border-t border-white/5 flex items-center justify-end">
-        <span className="text-xs font-mono font-bold text-[#D9FF00] tracking-wide tabular-nums">
-          {bento.metric}
-        </span>
       </div>
     </LuxuryCard>
   );
