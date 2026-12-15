@@ -870,10 +870,95 @@ const awards = [
 ];
 
 const contactItems = [
-  { id: "email", icon: <Mail size={22} />, label: "EMAIL", val: "kb270102@gmail.com", href: "mailto:kb270102@gmail.com" },
-  { id: "phone", icon: <Smartphone size={22} />, label: "PHONE", val: "+91-7428062532", href: "tel:+917428062532" },
-  { id: "linkedin", icon: <Linkedin size={22} />, label: "LINKEDIN", val: "linkedin.com/in/kartik-bhatt", href: "https://www.linkedin.com/in/kartik-bhatt-b77249219/" },
+  { id: "email" as const, icon: <Mail size={22} />, label: "EMAIL", val: "kb270102@gmail.com", href: "mailto:kb270102@gmail.com" },
+  { id: "phone" as const, icon: <Smartphone size={22} />, label: "PHONE", val: "+91-7428062532", href: "tel:+917428062532" },
+  { id: "linkedin" as const, icon: <Linkedin size={22} />, label: "LINKEDIN", val: "linkedin.com/in/kartik-bhatt", href: "https://www.linkedin.com/in/kartik-bhatt-b77249219/" },
 ];
+
+const ContactCard = memo(function ContactCard({
+  item,
+}: {
+  item: typeof contactItems[number];
+}) {
+  const [hovered, setHovered] = useState(false);
+  const shouldReduceMotion = useReducedMotion();
+
+  const iconMotion = useMemo(() => {
+    if (shouldReduceMotion || !hovered) {
+      return { rotate: 0, scale: 1, y: 0 };
+    }
+    switch (item.id) {
+      case "email":
+        return { rotate: [0, -12, 8, -3, 0], y: [0, -4, -1.5], scale: 1.12 };
+      case "phone":
+        return { rotate: [0, -14, 14, -10, 10, -4, 0], y: [0, -1.5, 0], scale: 1.12 };
+      case "linkedin":
+        return { rotate: [0, 8, -4, 0], y: [0, -5, -2], scale: 1.14 };
+    }
+  }, [item.id, hovered, shouldReduceMotion]);
+
+  const iconTransition = useMemo(() => {
+    if (item.id === "phone") {
+      return { duration: 0.56, ease: EASE_DECEL };
+    }
+    return { duration: 0.5, ease: EASE_DECEL };
+  }, [item.id]);
+
+  return (
+    <LuxuryCard
+      href={item.href}
+      target={item.href.startsWith("http") ? "_blank" : undefined}
+      rel={item.href.startsWith("http") ? "noopener noreferrer" : undefined}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={() => setHovered(true)}
+      onBlur={() => setHovered(false)}
+      className="p-7 flex flex-col items-center justify-between gap-4 text-center group h-full select-none cursor-pointer border-white/5 bg-white/[0.01] hover:bg-white/[0.03] transition-all duration-500"
+      data-testid={`contact-button-${item.id}`}
+      aria-label={`${item.label}: ${item.val}`}
+    >
+      <div className="flex flex-col items-center gap-3 w-full">
+        <motion.div
+          animate={
+            shouldReduceMotion
+              ? undefined
+              : {
+                  scale: hovered ? 1.12 : 1,
+                  borderColor: hovered ? "rgba(217,255,0,0.45)" : "rgba(255,255,255,0.08)",
+                  boxShadow: hovered
+                    ? "0 0 24px rgba(217,255,0,0.22)"
+                    : "0 0 0px rgba(0,0,0,0)",
+                }
+          }
+          transition={{ duration: 0.25, ease: EASE_DECEL }}
+          className="text-white/40 group-hover:text-[#D9FF00] group-hover:bg-[#D9FF00]/10 transition-colors duration-300 p-3 rounded-2xl bg-white/5 border flex items-center justify-center"
+        >
+          <motion.div
+            animate={iconMotion}
+            transition={iconTransition}
+            className="flex items-center justify-center"
+          >
+            {item.icon}
+          </motion.div>
+        </motion.div>
+        <div className="text-[9px] font-mono font-bold tracking-[0.25em] text-white/20 group-hover:text-white/50 transition-colors uppercase">
+          {item.label}
+        </div>
+        <div
+          className="text-sm font-semibold text-white/80 group-hover:text-white transition-colors break-all"
+          data-testid={`contact-link-${item.id}`}
+        >
+          {item.val}
+        </div>
+      </div>
+
+      <div className="flex items-center gap-1.5 text-[10px] font-mono font-semibold text-white/20 group-hover:text-[#D9FF00] transition-colors uppercase tracking-wider pt-3 border-t border-white/5 w-full justify-center">
+        <span>{item.id === "email" ? "Send Email" : item.id === "phone" ? "Call Now" : "Open LinkedIn"}</span>
+        <ArrowRight size={10} className="group-hover:translate-x-1 transition-transform duration-300" />
+      </div>
+    </LuxuryCard>
+  );
+});
 
 // ─── Certification Badge Component ────────────────────────────────────────────
 function CertificationBadge({
@@ -1902,17 +1987,16 @@ export default function App() {
                   <ScrollReveal key={award.num} delay={i * 0.06} direction={i % 2 === 0 ? "left" : "right"}>
                     <LuxuryCard className="p-7 md:p-8 flex flex-col justify-between h-full group">
                       <div>
-                        <div className="flex items-center justify-between mb-3">
-                          <span className="text-xs font-mono font-bold text-white/50 tracking-wider uppercase">
-                            {award.org}
-                          </span>
-                          <span className="text-xs font-mono font-bold text-[#D9FF00] bg-[#D9FF00]/10 px-2 py-0.5 rounded">
-                            AWARD #{award.num}
-                          </span>
+                        <div className="flex items-center justify-between gap-4 mb-3">
+                          <h3 className="text-xl font-bold tracking-tight text-white group-hover:text-[#D9FF00] transition-colors">
+                            {award.title}
+                          </h3>
+                          <img
+                            src={award.org === "KPMG" ? "/kpmg.svg" : "/globallogic.svg"}
+                            alt={award.org}
+                            className="h-5 w-auto object-contain rounded shrink-0"
+                          />
                         </div>
-                        <h3 className="text-xl font-bold tracking-tight mb-2 text-white group-hover:text-[#D9FF00] transition-colors">
-                          {award.title}
-                        </h3>
                         <p className="text-sm text-white/70 leading-relaxed font-light">
                           {award.desc}
                         </p>
@@ -1958,34 +2042,7 @@ export default function App() {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-5 md:gap-7 w-full max-w-5xl mx-auto">
                   {contactItems.map((item, i) => (
                     <ScrollReveal key={item.id} delay={0.3 + i * 0.08} direction="up">
-                      <LuxuryCard
-                        href={item.href}
-                        target={item.href.startsWith("http") ? "_blank" : undefined}
-                        rel={item.href.startsWith("http") ? "noopener noreferrer" : undefined}
-                        className="p-7 flex flex-col items-center justify-between gap-4 text-center group h-full select-none cursor-pointer border-white/5 bg-white/[0.01] hover:bg-white/[0.03] transition-all duration-500"
-                        data-testid={`contact-button-${item.id}`}
-                        aria-label={`${item.label}: ${item.val}`}
-                      >
-                        <div className="flex flex-col items-center gap-3 w-full">
-                          <div className="text-white/40 group-hover:text-[#D9FF00] group-hover:bg-[#D9FF00]/10 transition-all duration-300 p-3 rounded-2xl bg-white/5 group-hover:scale-110">
-                            {item.icon}
-                          </div>
-                          <div className="text-[9px] font-mono font-bold tracking-[0.25em] text-white/20 group-hover:text-white/50 transition-colors uppercase">
-                            {item.label}
-                          </div>
-                          <div
-                            className="text-sm font-semibold text-white/80 group-hover:text-white transition-colors break-all"
-                            data-testid={`contact-link-${item.id}`}
-                          >
-                            {item.val}
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-1.5 text-[10px] font-mono font-semibold text-white/20 group-hover:text-[#D9FF00] transition-colors uppercase tracking-wider pt-3 border-t border-white/5 w-full justify-center">
-                          <span>{item.id === "email" ? "Send Email" : item.id === "phone" ? "Call Now" : "Open LinkedIn"}</span>
-                          <ArrowRight size={10} className="group-hover:translate-x-1 transition-transform duration-300" />
-                        </div>
-                      </LuxuryCard>
+                      <ContactCard item={item} />
                     </ScrollReveal>
                   ))}
                 </div>
