@@ -177,7 +177,7 @@ export const ACTIVE_STAT_NETWORKS: Partial<Record<string, StatNetworkConfig>> = 
     nodes: [
       {
         id: "org-kpmg",
-        label: "KPMG Global Services",
+        label: "KPMG",
         meta: "May 2024 – Present",
         detail: "Knowledge Management & Power Platform automation across 13 global industry sectors.",
         icon: "building",
@@ -366,7 +366,7 @@ export const ACTIVE_STAT_NETWORKS: Partial<Record<string, StatNetworkConfig>> = 
         id: "honor-ally-inclusion",
         label: "Ally of Inclusion",
         meta: "KPMG",
-        detail: "Championing diversity, accessibility, and mutual respect across KPMG Global Services.",
+        detail: "Championing diversity, accessibility, and mutual respect across KPMG.",
         icon: "heart",
       },
       {
