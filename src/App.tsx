@@ -865,7 +865,7 @@ const certifications = [
 const awards = [
   { num: "01", title: "Kudos Award × 2", org: "KPMG", desc: "Awarded twice for Lean Six Sigma process re-engineering saving 2,000+ hours annually, and migrating legacy Excel trackers to automated GenAI Copilot workflows." },
   { num: "02", title: "Super Team Award", org: "KPMG", desc: "Recognized for organizing and hosting employee council events, uniting cross-functional teams and fostering firm-wide collaboration." },
-  { num: "03", title: "Ally of Inclusion", org: "KPMG", desc: "Honored for championing a culture of diversity, accessibility, and mutual respect across KPMG Global Services." },
+  { num: "03", title: "Ally of Inclusion", org: "KPMG", desc: "Honored for championing a culture of diversity, accessibility, and mutual respect across KPMG." },
   { num: "04", title: "Gurus@Work", org: "KPMG", desc: "Acknowledged for contributions to the firm's learning ecosystem, mentoring peers on automation tooling." },
 ];
 
@@ -1544,7 +1544,7 @@ export default function App() {
                       <div className="space-y-1">
                         {[
                           { l: "NAME",         v: "Kartik Bhatt" },
-                          { l: "ORGANIZATION", v: "KPMG Global Services" },
+                          { l: "ORGANIZATION", v: "KPMG" },
                           { l: "ROLE",         v: "Business Associate" },
                           { l: "PRACTICE",     v: "13 Global Sectors" },
                           { l: "LOCATION",     v: "Delhi NCR, India" },
@@ -1585,7 +1585,7 @@ export default function App() {
                           Current Arena · May 2024 — Present
                         </div>
                         <h3 className="text-3xl font-black tracking-tight text-white">
-                          KPMG Global Services
+                          KPMG
                         </h3>
                         <div className="text-xs font-mono text-white/40 mt-1 uppercase">
                           Gurugram, Haryana · {calcTenure(new Date(2024, 4, 1), now)} Tenure
