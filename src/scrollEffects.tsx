@@ -615,12 +615,11 @@ export function CountUp({
   const idRef = useRef<string>("");
   if (!idRef.current) idRef.current = `cu-${++countUpSeq}`;
 
-  // Wait until the element climbs into the upper ~44% of the viewport so the section
-  // heading and reveal animations are fully loaded & framed before rolling/pausing.
-  const inUpperView = useInView(ref, {
+  // Start counting as soon as the number comes slightly into view, then lock onto its final value.
+  const inView = useInView(ref, {
     once: true,
     amount: "some",
-    margin: "0px 0px -56% 0px",
+    margin: "0px 0px -10% 0px",
   });
   const reduced = useReducedMotion();
 
@@ -640,15 +639,14 @@ export function CountUp({
     suffix;
 
   useEffect(() => {
-    if (!match || !inUpperView || reduced || !ref.current) return;
+    if (!match || !inView || reduced || !ref.current) return;
     const el = ref.current;
     const id = idRef.current;
 
-    // Only engage the gentle scroll hold when the counter is genuinely framed in the
-    // upper viewport zone (not already scrolled off above, not peeking in at the bottom).
+    // Gently hold scrolling while the counter rolls to completion anywhere on screen
     const rect = el.getBoundingClientRect();
     const shouldHold =
-      lockScroll && rect.top >= 40 && rect.top <= window.innerHeight * 0.46;
+      lockScroll && rect.top >= 0 && rect.top <= window.innerHeight * 0.94;
 
     if (shouldHold) {
       registerActiveCounter(id);
@@ -673,7 +671,7 @@ export function CountUp({
       window.clearTimeout(safety);
       if (shouldHold) unregisterActiveCounter(id);
     };
-  }, [inUpperView, reduced, target, duration, value, lockScroll]);
+  }, [inView, reduced, target, duration, value, lockScroll]);
 
   if (!match) return <span className={className}>{value}</span>;
 

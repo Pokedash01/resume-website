@@ -1110,31 +1110,32 @@ const ContactForm = memo(function ContactForm() {
     // Start the network request immediately in parallel with the paper airplane launch
     const controller = new AbortController();
     const timeoutId = window.setTimeout(() => controller.abort(), 12000);
-    const endpoint =
-      (import.meta.env.VITE_CONTACT_FORM_ENDPOINT as string | undefined)?.trim() ||
-      "https://formsubmit.co/ajax/kb270102@gmail.com";
+    const accessKey =
+      (import.meta.env.VITE_WEB3FORMS_ACCESS_KEY as string | undefined)?.trim() ||
+      "4b5b6b77-2cda-4754-95ce-0109203c5fda";
 
-    const requestPromise = fetch(endpoint, {
+    const requestPromise = fetch("https://api.web3forms.com/submit", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
       },
       body: JSON.stringify({
+        access_key: accessKey,
         name: trimmedName,
         email: trimmedEmail,
         message: trimmedMsg,
-        _subject: `Portfolio Inquiry from ${trimmedName}`,
-        _replyto: trimmedEmail,
-        _template: "table",
+        subject: `Portfolio Inquiry from ${trimmedName}`,
+        from_name: "Kartik Bhatt Portfolio",
+        botcheck: "",
       }),
       signal: controller.signal,
     }).then(async (res) => {
       const data = await res.json().catch(() => null);
-      if (res.status === 524 || res.status >= 500) {
+      if (res.status >= 500) {
         throw new Error(`HTTP_${res.status}`);
       }
-      if (!res.ok || (data && data.success === "false")) {
+      if (!res.ok || !data || data.success === false || data.success === "false") {
         const msg = typeof data?.message === "string" ? data.message : "";
         throw new Error(msg || "Could not deliver message right now.");
       }
@@ -1165,11 +1166,9 @@ const ContactForm = memo(function ContactForm() {
       setMailtoHref(fallbackMailto);
       setErrorMsg(
         isServerTimeout
-          ? `FormSubmit server timed out (${msg.replace("HTTP_", "")}). Try again shortly or email directly:`
+          ? `Mail service unavailable (${msg.replace("HTTP_", "")}). Try again shortly or email directly:`
           : isTimeout
-          ? "Form service timed out. Try again or email directly:"
-          : msg.toLowerCase().includes("activat")
-          ? "Form awaits one-time email activation. Email directly:"
+          ? "Request timed out. Try again or email directly:"
           : "Delivery failed. Email directly:"
       );
     } finally {
