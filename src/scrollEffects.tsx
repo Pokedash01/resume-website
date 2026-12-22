@@ -774,20 +774,20 @@ export const ConveyorCard = memo(function ConveyorCard({
   const fallback = useMotionValue(1);
   const progress = ctxProgress ?? fallback;
 
-  // Strictly sequential one-by-one arrival: only card 0 pops up on entry,
-  // and every trailing card stays tucked away until its own non-overlapping turn.
+  // Strictly sequential one-by-one arrival: nothing pops up until the Projects
+  // headline is anchored at the top below the navbar, then cards roll up one by one.
   const remaining = Math.max(1, total - 1);
-  const step = 0.80 / remaining;
-  const start = index === 0 ? 0 : 0.12 + (index - 1) * step;
-  const end = index === 0 ? 0.11 : Math.min(0.95, start + step * 0.84);
+  const step = 0.78 / remaining;
+  const start = index === 0 ? 0.03 : 0.16 + (index - 1) * step;
+  const end = index === 0 ? 0.14 : Math.min(0.95, start + step * 0.84);
 
-  const y = useTransform(progress, [start, end], reduced ? [0, 0] : [index === 0 ? 44 : 104, 0]);
-  const scale = useTransform(progress, [start, end], reduced ? [1, 1] : [index === 0 ? 0.92 : 0.84, 1]);
-  const rotate = useTransform(progress, [start, end], reduced ? [0, 0] : [index === 0 ? 1.4 : 3.4, 0]);
+  const y = useTransform(progress, [start, end], reduced ? [0, 0] : [index === 0 ? 72 : 104, 0]);
+  const scale = useTransform(progress, [start, end], reduced ? [1, 1] : [index === 0 ? 0.9 : 0.84, 1]);
+  const rotate = useTransform(progress, [start, end], reduced ? [0, 0] : [index === 0 ? 1.8 : 3.4, 0]);
   const opacity = useTransform(
     progress,
     [start, start + (end - start) * 0.68],
-    reduced ? [1, 1] : [index === 0 ? 0.4 : 0, 1]
+    reduced ? [1, 1] : [0, 1]
   );
 
   return (
@@ -812,7 +812,7 @@ export function HorizontalScroller({
   const trackRef = useRef<HTMLDivElement>(null);
   const distanceMV = useMotionValue(0);
   const [distance, setDistance] = useState(1200);
-  const { scrollYProgress } = useScroll({ target: wrapRef, offset: ["start start", "end end"] });
+  const { scrollYProgress } = useScroll({ target: wrapRef, offset: ["start 80px", "end end"] });
   const smoothProgress = useSpring(scrollYProgress, { stiffness: 120, damping: 28, restDelta: 0.001 });
 
   const measure = useCallback(() => {
@@ -837,7 +837,10 @@ export function HorizontalScroller({
     };
   }, [measure, children]);
 
-  const x = useTransform([smoothProgress, distanceMV], ([p, d]) => -(p as number) * (d as number));
+  const x = useTransform([smoothProgress, distanceMV], ([p, d]) => {
+    const pan = Math.max(0, Math.min(1, ((p as number) - 0.08) / 0.92));
+    return -pan * (d as number);
+  });
 
   return (
     <ConveyorProgressContext.Provider value={smoothProgress}>
@@ -847,16 +850,18 @@ export function HorizontalScroller({
         style={{ height: `calc(100vh + ${distance}px)` }}
         className="relative"
       >
-        <div className="sticky top-16 md:top-20 h-[calc(100vh-4.5rem)] flex flex-col justify-center overflow-hidden">
+        <div className="sticky top-16 md:top-20 h-[calc(100vh-4rem)] md:h-[calc(100vh-5rem)] flex flex-col pt-10 md:pt-14 pb-8 overflow-hidden">
           {header && (
             <div className="max-w-7xl w-full mx-auto px-6 md:px-12 shrink-0">
               {header}
             </div>
           )}
 
-          <motion.div ref={trackRef} style={{ x }} className="flex w-max items-stretch gap-6 px-6 md:px-12 mt-4 sm:mt-6 will-change-transform">
-            {children}
-          </motion.div>
+          <div className="flex-1 flex items-center min-h-0">
+            <motion.div ref={trackRef} style={{ x }} className="flex w-max items-stretch gap-6 px-6 md:px-12 will-change-transform">
+              {children}
+            </motion.div>
+          </div>
         </div>
       </div>
     </ConveyorProgressContext.Provider>

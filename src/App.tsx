@@ -2556,7 +2556,7 @@ export default function App() {
           ══════════════════════════════════════════════════ */}
           <section
             id="work"
-            className={`border-b border-white/5 overflow-x-clip ${pinProjects ? "pt-8 md:pt-10 pb-16 md:pb-20" : "py-20 md:py-24"}`}
+            className={`border-b border-white/5 overflow-x-clip ${pinProjects ? "pt-0 pb-16 md:pb-20" : "py-20 md:py-24"}`}
           >
             {pinProjects ? (
               <HorizontalScroller
