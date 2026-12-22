@@ -23,6 +23,7 @@ import {
   SpreadItem,
   useSpreadProgress,
   HorizontalScroller,
+  ConveyorCard,
   useMediaQuery,
   ScrollProgressBar,
   WeightedSmoothScroll,
@@ -32,12 +33,12 @@ import { usePreWarm } from "./hooks/usePreWarm";
 import { StatNodeNetwork } from "./components/StatNodeNetwork";
 import { ACTIVE_STAT_NETWORKS } from "./data/statNetworks";
 import {
-  Download,
   Mail,
   Linkedin,
   X,
   Menu,
   ArrowRight,
+  ArrowUp,
   ArrowUpRight,
   ChevronRight,
   Sparkles,
@@ -48,6 +49,8 @@ import {
   CheckCircle2,
   AlertCircle,
   Loader2,
+  ShieldCheck,
+  RotateCw,
 } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
@@ -302,93 +305,131 @@ const ScrollReveal = memo(function ScrollReveal({
   );
 });
 
-// ─── Interactive AI Neural Scroll Mesh (Expands, Contracts & Drifts on Scroll) ─
-const OUTER_NODES = Array.from({ length: 6 }, (_, i) => {
-  const a = (i * Math.PI) / 3;
-  return { x: 250 + Math.cos(a) * 196, y: 250 + Math.sin(a) * 196 };
-});
+// ─── Subtle Dispersed Scroll Elements (Calm Geometric Accents Across Canvas) ─
+type AmbientGlyph = {
+  id: string;
+  kind: "diamond" | "plus" | "ring" | "triangle" | "hex" | "square" | "bracket";
+  top: string;
+  left: string;
+  size: number;
+  accent: "lime" | "white" | "emerald";
+  driftY: number;
+  driftX: number;
+  spin: number;
+  opacity: number;
+};
 
-const MID_NODES = Array.from({ length: 6 }, (_, i) => {
-  const a = (i * Math.PI) / 3 + Math.PI / 6;
-  return { x: 250 + Math.cos(a) * 118, y: 250 + Math.sin(a) * 118 };
-});
+const AMBIENT_GLYPHS: AmbientGlyph[] = [
+  // Spread evenly across left, mid-left, center, mid-right, and right bands
+  { id: "g1",  kind: "diamond",  top: "10%", left: "11%", size: 12, accent: "lime",    driftY: -85,  driftX: 16,  spin: 70,  opacity: 0.14 },
+  { id: "g2",  kind: "triangle", top: "14%", left: "34%", size: 14, accent: "white",   driftY: 75,   driftX: -14, spin: -65, opacity: 0.11 },
+  { id: "g3",  kind: "bracket",  top: "12%", left: "58%", size: 15, accent: "white",   driftY: -70,  driftX: 18,  spin: 22,  opacity: 0.1  },
+  { id: "g4",  kind: "plus",     top: "18%", left: "84%", size: 12, accent: "emerald", driftY: 95,   driftX: -20, spin: 90,  opacity: 0.13 },
+  { id: "g5",  kind: "ring",     top: "31%", left: "23%", size: 18, accent: "white",   driftY: -105, driftX: 18,  spin: 45,  opacity: 0.09 },
+  { id: "g6",  kind: "hex",      top: "34%", left: "47%", size: 17, accent: "lime",    driftY: 90,   driftX: -12, spin: 60,  opacity: 0.11 },
+  { id: "g7",  kind: "square",   top: "37%", left: "73%", size: 12, accent: "white",   driftY: -88,  driftX: -16, spin: -75, opacity: 0.1  },
+  { id: "g8",  kind: "plus",     top: "51%", left: "9%",  size: 11, accent: "white",   driftY: 85,   driftX: 14,  spin: -85, opacity: 0.11 },
+  { id: "g9",  kind: "diamond",  top: "53%", left: "38%", size: 11, accent: "emerald", driftY: -95,  driftX: 20,  spin: 80,  opacity: 0.12 },
+  { id: "g10", kind: "triangle", top: "49%", left: "63%", size: 13, accent: "white",   driftY: 110,  driftX: -18, spin: 55,  opacity: 0.09 },
+  { id: "g11", kind: "ring",     top: "58%", left: "89%", size: 16, accent: "lime",    driftY: -100, driftX: -14, spin: -40, opacity: 0.12 },
+  { id: "g12", kind: "hex",      top: "74%", left: "21%", size: 15, accent: "white",   driftY: -92,  driftX: 16,  spin: -55, opacity: 0.1  },
+  { id: "g13", kind: "square",   top: "71%", left: "51%", size: 13, accent: "lime",    driftY: 88,   driftX: -20, spin: 65,  opacity: 0.11 },
+  { id: "g14", kind: "plus",     top: "82%", left: "78%", size: 12, accent: "emerald", driftY: -80,  driftX: 14,  spin: 90,  opacity: 0.12 },
+  { id: "g15", kind: "diamond",  top: "86%", left: "41%", size: 10, accent: "white",   driftY: -72,  driftX: -16, spin: -70, opacity: 0.09 },
+];
 
-const CORE_NODES = Array.from({ length: 3 }, (_, i) => {
-  const a = (i * 2 * Math.PI) / 3 - Math.PI / 2;
-  return { x: 250 + Math.cos(a) * 44, y: 250 + Math.sin(a) * 44 };
+const AmbientGlyphItem = memo(function AmbientGlyphItem({
+  glyph,
+  progress,
+  reduced,
+}: {
+  glyph: AmbientGlyph;
+  progress: ReturnType<typeof useScroll>["scrollYProgress"];
+  reduced: boolean;
+}) {
+  const y = useTransform(progress, [0, 1], [0, reduced ? 0 : glyph.driftY]);
+  const x = useTransform(progress, [0, 1], [0, reduced ? 0 : glyph.driftX]);
+  const rotate = useTransform(progress, [0, 1], [0, reduced ? 0 : glyph.spin]);
+
+  const stroke =
+    glyph.accent === "lime"
+      ? "#D9FF00"
+      : glyph.accent === "emerald"
+      ? "#34D399"
+      : "rgba(255,255,255,0.75)";
+
+  return (
+    <motion.div
+      style={{ top: glyph.top, left: glyph.left, x, y, rotate, opacity: glyph.opacity }}
+      className="absolute will-change-transform"
+    >
+      {glyph.kind === "diamond" && (
+        <svg width={glyph.size} height={glyph.size} viewBox="0 0 16 16" fill="none">
+          <rect
+            x="4"
+            y="4"
+            width="8"
+            height="8"
+            rx="1.2"
+            transform="rotate(45 8 8)"
+            stroke={stroke}
+            strokeWidth="1.1"
+          />
+        </svg>
+      )}
+      {glyph.kind === "square" && (
+        <svg width={glyph.size} height={glyph.size} viewBox="0 0 16 16" fill="none">
+          <rect x="2.5" y="2.5" width="11" height="11" rx="2" stroke={stroke} strokeWidth="1.1" />
+        </svg>
+      )}
+      {glyph.kind === "triangle" && (
+        <svg width={glyph.size} height={glyph.size} viewBox="0 0 16 16" fill="none">
+          <path d="M8 2.2L14 13H2L8 2.2Z" stroke={stroke} strokeWidth="1.1" strokeLinejoin="round" />
+        </svg>
+      )}
+      {glyph.kind === "hex" && (
+        <svg width={glyph.size} height={glyph.size} viewBox="0 0 18 18" fill="none">
+          <path
+            d="M9 1.6L15.4 5.3V12.7L9 16.4L2.6 12.7V5.3L9 1.6Z"
+            stroke={stroke}
+            strokeWidth="1.05"
+            strokeLinejoin="round"
+          />
+        </svg>
+      )}
+      {glyph.kind === "plus" && (
+        <svg width={glyph.size} height={glyph.size} viewBox="0 0 14 14" fill="none">
+          <path d="M7 1.5V12.5M1.5 7H12.5" stroke={stroke} strokeWidth="1.1" strokeLinecap="round" />
+        </svg>
+      )}
+      {glyph.kind === "ring" && (
+        <svg width={glyph.size} height={glyph.size} viewBox="0 0 20 20" fill="none">
+          <circle cx="10" cy="10" r="7.5" stroke={stroke} strokeWidth="1.05" strokeDasharray="3.2 3.2" />
+        </svg>
+      )}
+      {glyph.kind === "bracket" && (
+        <svg width={glyph.size} height={glyph.size} viewBox="0 0 16 16" fill="none">
+          <path d="M5 2.5H2.5V13.5H5M11 2.5H13.5V13.5H11" stroke={stroke} strokeWidth="1.1" strokeLinecap="round" />
+        </svg>
+      )}
+    </motion.div>
+  );
 });
 
 const ParallaxBackground = memo(function ParallaxBackground() {
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = !!useReducedMotion();
   const { scrollYProgress } = useScroll();
-
-  // Gentle interactive mouse parallax nudge
-  const pointerX = useMotionValue(0);
-  const pointerY = useMotionValue(0);
-  const smoothPX = useSpring(pointerX, { stiffness: 36, damping: 24, mass: 0.9 });
-  const smoothPY = useSpring(pointerY, { stiffness: 36, damping: 24, mass: 0.9 });
-
-  useEffect(() => {
-    if (reduceMotion) return;
-    let raf = 0;
-    const onMove = (e: MouseEvent) => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        pointerX.set((e.clientX / window.innerWidth - 0.5) * 34);
-        pointerY.set((e.clientY / window.innerHeight - 0.5) * 28);
-      });
-    };
-    window.addEventListener("mousemove", onMove, { passive: true });
-    return () => {
-      window.removeEventListener("mousemove", onMove);
-      cancelAnimationFrame(raf);
-    };
-  }, [pointerX, pointerY, reduceMotion]);
-
-  // Smooth horizontal drift, vertical breathe, and opposing expand/contract waves
-  const meshX = useTransform(
-    scrollYProgress,
-    [0, 0.25, 0.5, 0.78, 1],
-    reduceMotion ? ["0vw", "0vw", "0vw", "0vw", "0vw"] : ["20vw", "-18vw", "16vw", "-14vw", "0vw"]
-  );
-  const meshY = useTransform(
-    scrollYProgress,
-    [0, 0.25, 0.5, 0.78, 1],
-    reduceMotion ? ["0vh", "0vh", "0vh", "0vh", "0vh"] : ["-4vh", "5vh", "-5vh", "4vh", "0vh"]
-  );
-
-  const outerScale = useTransform(
-    scrollYProgress,
-    [0, 0.25, 0.52, 0.78, 1],
-    reduceMotion ? [1, 1, 1, 1, 1] : [0.76, 1.28, 0.82, 1.24, 0.9]
-  );
-  const outerRotate = useTransform(scrollYProgress, [0, 1], [0, reduceMotion ? 0 : 210]);
-
-  const midScale = useTransform(
-    scrollYProgress,
-    [0, 0.25, 0.52, 0.78, 1],
-    reduceMotion ? [1, 1, 1, 1, 1] : [1.14, 0.78, 1.22, 0.78, 1.04]
-  );
-  const midRotate = useTransform(scrollYProgress, [0, 1], [0, reduceMotion ? 0 : -180]);
-
-  const coreScale = useTransform(
-    scrollYProgress,
-    [0, 0.3, 0.6, 0.85, 1],
-    reduceMotion ? [1, 1, 1, 1, 1] : [0.9, 1.22, 0.84, 1.18, 0.98]
-  );
-
-  // Subtle drifting radial glows that track the constellation
   const glowTopY = useTransform(scrollYProgress, [0, 1], [0, reduceMotion ? 0 : 180]);
   const glowBotY = useTransform(scrollYProgress, [0, 1], [0, reduceMotion ? 0 : -180]);
 
   return (
     <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden select-none" aria-hidden="true">
-      {/* Ultra-soft zero-blur ambient radial pools */}
+      {/* Soft zero-blur ambient radial pools */}
       <motion.div
         style={{
           y: glowTopY,
           background:
-            "radial-gradient(circle at center, rgba(217,255,0,0.06) 0%, rgba(217,255,0,0.015) 40%, transparent 70%)",
+            "radial-gradient(circle at center, rgba(217,255,0,0.055) 0%, rgba(217,255,0,0.014) 40%, transparent 70%)",
         }}
         className="absolute -top-[18vw] -right-[14vw] w-[58vw] h-[58vw] max-w-[820px] max-h-[820px] will-change-transform"
       />
@@ -396,159 +437,27 @@ const ParallaxBackground = memo(function ParallaxBackground() {
         style={{
           y: glowBotY,
           background:
-            "radial-gradient(circle at center, rgba(52,211,153,0.045) 0%, rgba(52,211,153,0.01) 42%, transparent 72%)",
+            "radial-gradient(circle at center, rgba(52,211,153,0.042) 0%, rgba(52,211,153,0.01) 42%, transparent 72%)",
         }}
         className="absolute -bottom-[20vw] -left-[14vw] w-[54vw] h-[54vw] max-w-[760px] max-h-[760px] will-change-transform"
       />
 
-      {/* Centered floating AI Neural Constellation (moves L/R, expands & contracts on scroll) */}
-      <div className="absolute inset-0 flex items-center justify-center">
-        <motion.div
-          style={{ x: meshX, y: meshY }}
-          className="will-change-transform"
-        >
-          <motion.div
-            style={{ x: smoothPX, y: smoothPY }}
-            className="relative w-[340px] h-[340px] sm:w-[460px] sm:h-[460px] md:w-[560px] md:h-[560px] opacity-[0.26] will-change-transform"
-          >
-            {/* Outer constellation ring — expands & contracts opposite the mid ring */}
-            <motion.svg
-              viewBox="0 0 500 500"
-              fill="none"
-              style={{ scale: outerScale, rotate: outerRotate }}
-              className="absolute inset-0 w-full h-full will-change-transform"
-            >
-              <circle
-                cx="250"
-                cy="250"
-                r="196"
-                stroke="rgba(255,255,255,0.22)"
-                strokeWidth="0.7"
-                strokeDasharray="4 10"
-              />
-              {OUTER_NODES.map((n, i) => {
-                const next = OUTER_NODES[(i + 1) % OUTER_NODES.length];
-                return (
-                  <g key={`outer-${i}`}>
-                    <line
-                      x1={n.x}
-                      y1={n.y}
-                      x2={next.x}
-                      y2={next.y}
-                      stroke="rgba(255,255,255,0.16)"
-                      strokeWidth="0.75"
-                    />
-                    <line
-                      x1={n.x}
-                      y1={n.y}
-                      x2={250}
-                      y2={250}
-                      stroke="#D9FF00"
-                      strokeOpacity="0.18"
-                      strokeWidth="0.65"
-                    />
-                    <circle
-                      cx={n.x}
-                      cy={n.y}
-                      r={i % 2 === 0 ? 4 : 2.8}
-                      fill="#050505"
-                      stroke={i % 2 === 0 ? "#D9FF00" : "rgba(255,255,255,0.55)"}
-                      strokeWidth="1.2"
-                    />
-                  </g>
-                );
-              })}
-            </motion.svg>
-
-            {/* Mid automation node ring — counter-rotates & inverse-breathes */}
-            <motion.svg
-              viewBox="0 0 500 500"
-              fill="none"
-              style={{ scale: midScale, rotate: midRotate }}
-              className="absolute inset-0 w-full h-full will-change-transform"
-            >
-              <circle
-                cx="250"
-                cy="250"
-                r="118"
-                stroke="#34D399"
-                strokeOpacity="0.32"
-                strokeWidth="0.75"
-              />
-              {MID_NODES.map((n, i) => {
-                const next = MID_NODES[(i + 2) % MID_NODES.length];
-                return (
-                  <g key={`mid-${i}`}>
-                    <line
-                      x1={n.x}
-                      y1={n.y}
-                      x2={next.x}
-                      y2={next.y}
-                      stroke="rgba(52,211,153,0.22)"
-                      strokeWidth="0.7"
-                    />
-                    <rect
-                      x={n.x - 4}
-                      y={n.y - 4}
-                      width="8"
-                      height="8"
-                      rx="1.5"
-                      transform={`rotate(45 ${n.x} ${n.y})`}
-                      fill="#050505"
-                      stroke={i % 2 === 0 ? "#34D399" : "#D9FF00"}
-                      strokeOpacity="0.75"
-                      strokeWidth="1.1"
-                    />
-                  </g>
-                );
-              })}
-            </motion.svg>
-
-            {/* Inner AI inference core */}
-            <motion.svg
-              viewBox="0 0 500 500"
-              fill="none"
-              style={{ scale: coreScale }}
-              className="absolute inset-0 w-full h-full will-change-transform"
-            >
-              <circle
-                cx="250"
-                cy="250"
-                r="52"
-                stroke="#D9FF00"
-                strokeOpacity="0.4"
-                strokeWidth="0.85"
-                strokeDasharray="16 10"
-              />
-              {CORE_NODES.map((n, i) => {
-                const next = CORE_NODES[(i + 1) % CORE_NODES.length];
-                return (
-                  <g key={`core-${i}`}>
-                    <line
-                      x1={n.x}
-                      y1={n.y}
-                      x2={next.x}
-                      y2={next.y}
-                      stroke="#D9FF00"
-                      strokeOpacity="0.35"
-                      strokeWidth="0.85"
-                    />
-                    <circle cx={n.x} cy={n.y} r="3" fill="#D9FF00" fillOpacity="0.7" />
-                  </g>
-                );
-              })}
-              <circle cx="250" cy="250" r="3.5" fill="#D9FF00" fillOpacity="0.8" />
-            </motion.svg>
-          </motion.div>
-        </motion.div>
-      </div>
+      {/* Quiet dispersed floating micro-elements */}
+      {AMBIENT_GLYPHS.map((glyph) => (
+        <AmbientGlyphItem
+          key={glyph.id}
+          glyph={glyph}
+          progress={scrollYProgress}
+          reduced={reduceMotion}
+        />
+      ))}
     </div>
   );
 });
 
 // ─── Luxury Spotlight Card (Clean, Refined, Non-aggressive) ───────────────────
 const LuxuryCard = memo(function LuxuryCard({
-  children, className = "", onClick, href, target, rel, ...props
+  children, className = "", onClick, href, target, rel, disableReveal = false, ...props
 }: {
   children: ReactNode;
   className?: string;
@@ -556,6 +465,7 @@ const LuxuryCard = memo(function LuxuryCard({
   href?: string;
   target?: string;
   rel?: string;
+  disableReveal?: boolean;
   [key: string]: any;
 }) {
   const cardRef = useRef<HTMLElement>(null);
@@ -581,9 +491,9 @@ const LuxuryCard = memo(function LuxuryCard({
       rel={rel}
       onClick={onClick}
       onMouseMove={handleMouseMove}
-      initial={shouldReduceMotion ? undefined : { opacity: 0, y: 18 }}
-      whileInView={shouldReduceMotion ? undefined : { opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.06 }}
+      initial={shouldReduceMotion || disableReveal ? undefined : { opacity: 0, y: 18 }}
+      whileInView={shouldReduceMotion || disableReveal ? undefined : { opacity: 1, y: 0 }}
+      viewport={disableReveal ? undefined : { once: true, amount: 0.06 }}
       transition={{ duration: 0.42, ease: EASE_DECEL }}
       whileHover={!shouldReduceMotion ? { y: -3, transition: { duration: 0.2, ease: EASE_DECEL } } : undefined}
       whileTap={isInteractive && !shouldReduceMotion ? { scale: 0.985 } : undefined}
@@ -1129,7 +1039,7 @@ const ContactCard = memo(function ContactCard({
 
       <ArrowUpRight
         size={16}
-        className="text-white/25 group-hover:text-[#D9FF00] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all duration-200 shrink-0"
+        className="text-white/25 group-hover:text-[#D9FF00] transition-colors duration-200 shrink-0 btn-anim-diag"
       />
     </LuxuryCard>
   );
@@ -1278,9 +1188,10 @@ const ContactForm = memo(function ContactForm() {
             <button
               type="button"
               onClick={() => setStatus("idle")}
-              className="mt-1 text-[10px] font-mono font-bold tracking-widest uppercase text-[#D9FF00] hover:underline cursor-pointer"
+              className="mt-1 inline-flex items-center gap-1.5 text-[10px] font-mono font-bold tracking-widest uppercase text-[#D9FF00] hover:underline cursor-pointer group"
             >
-              Send another note
+              <RotateCw size={11} className="btn-anim-spin" />
+              <span>Send another note</span>
             </button>
           </motion.div>
         ) : (
@@ -1376,9 +1287,10 @@ const ContactForm = memo(function ContactForm() {
                     {mailtoHref && (
                       <a
                         href={mailtoHref}
-                        className="text-[#D9FF00] underline hover:text-white transition-colors ml-1 whitespace-nowrap"
+                        className="inline-flex items-center gap-1 text-[#D9FF00] underline hover:text-white transition-colors ml-1 whitespace-nowrap group"
                       >
-                        Open Email App
+                        <span>Open Email App</span>
+                        <ArrowUpRight size={12} className="btn-anim-diag" />
                       </a>
                     )}
                   </p>
@@ -1391,7 +1303,7 @@ const ContactForm = memo(function ContactForm() {
                 whileHover={shouldReduceMotion || status === "sending" ? undefined : { scale: 1.02 }}
                 whileTap={shouldReduceMotion || status === "sending" ? undefined : { scale: 0.97 }}
                 transition={SPRING_SNAPPY}
-                className="relative overflow-hidden bg-[#D9FF00] text-black hover:bg-[#cbf000] disabled:opacity-75 disabled:cursor-not-allowed font-bold text-xs uppercase tracking-wider px-6 py-2.5 rounded-xl flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(217,255,0,0.2)] transition-colors shrink-0 cursor-pointer"
+                className="group relative overflow-hidden bg-[#D9FF00] text-black hover:bg-[#cbf000] hover:shadow-[0_0_28px_rgba(217,255,0,0.34)] disabled:opacity-75 disabled:cursor-not-allowed font-bold text-xs uppercase tracking-wider px-6 py-2.5 rounded-xl flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(217,255,0,0.2)] transition-[background-color,box-shadow] shrink-0 cursor-pointer"
                 data-testid="contact-submit-btn"
               >
                 {status === "sending" ? (
@@ -1403,7 +1315,7 @@ const ContactForm = memo(function ContactForm() {
                   <>
                     <span>{planeLaunching ? "Launching..." : "Send Message"}</span>
                     <motion.span
-                      className="inline-flex items-center justify-center"
+                      className={`inline-flex items-center justify-center ${!planeLaunching && !shouldReduceMotion ? "btn-anim-plane" : ""}`}
                       animate={
                         planeLaunching && !shouldReduceMotion
                           ? {
@@ -1418,7 +1330,7 @@ const ContactForm = memo(function ContactForm() {
                       transition={
                         planeLaunching
                           ? { duration: 0.48, times: [0, 0.22, 1], ease: [0.22, 1, 0.36, 1] }
-                          : { duration: 0.2 }
+                          : { duration: 0.2, ease: EASE_DECEL }
                       }
                     >
                       <Send size={13} />
@@ -1434,16 +1346,56 @@ const ContactForm = memo(function ContactForm() {
   );
 });
 
+// ─── Hero Cycling Role Accent ─────────────────────────────────────────────────
+const HERO_ROLES = [
+  "Power Platform Automation",
+  "Copilot Studio AI Agents",
+  "Enterprise Knowledge Systems",
+  "Lean Six Sigma Optimization",
+] as const;
+
+const HeroRoleTicker = memo(function HeroRoleTicker() {
+  const [idx, setIdx] = useState(0);
+  const reduced = useReducedMotion();
+
+  useEffect(() => {
+    if (reduced) return;
+    const id = window.setInterval(() => {
+      setIdx((prev) => (prev + 1) % HERO_ROLES.length);
+    }, 3000);
+    return () => window.clearInterval(id);
+  }, [reduced]);
+
+  return (
+    <div className="mt-4 h-6 overflow-hidden flex items-center gap-2.5" aria-live="polite">
+      <span className="w-1.5 h-1.5 rounded-full bg-[#D9FF00] shrink-0" style={{ animation: "dotblink 2s ease-in-out infinite" }} />
+      <AnimatePresence mode="wait">
+        <motion.span
+          key={HERO_ROLES[idx]}
+          initial={reduced ? undefined : { y: 14, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={reduced ? undefined : { y: -14, opacity: 0 }}
+          transition={{ duration: 0.36, ease: EASE_DECEL }}
+          className="text-xs sm:text-[13px] font-mono font-bold tracking-[0.2em] uppercase text-[#D9FF00]"
+        >
+          {HERO_ROLES[idx]}
+        </motion.span>
+      </AnimatePresence>
+    </div>
+  );
+});
+
 // ─── Certification Badge Component ────────────────────────────────────────────
 function CertificationBadge({
-  cert, hovered, dimmed, offset,
+  cert, hovered, dimmed, offset, onSelect,
 }: {
   cert: typeof certifications[number];
   hovered: boolean;
   dimmed: boolean;
   offset: number;
+  onSelect: (cert: typeof certifications[number]) => void;
 }) {
-  const { accent, name, issuer, image, url } = cert;
+  const { accent, name, issuer, image } = cert;
   const shouldReduceMotion = useReducedMotion();
 
   const badgeVisual = image ? (
@@ -1474,15 +1426,14 @@ function CertificationBadge({
       transition={SPRING_BOUNCY}
       data-hover
     >
-      <a
-        href={url}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={`View ${issuer} ${name} credential on official verification portal`}
-        className="w-full h-full flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[#D9FF00] rounded-xl"
+      <button
+        type="button"
+        onClick={() => onSelect(cert)}
+        aria-label={`View ${issuer} ${name} credential details`}
+        className="w-full h-full flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[#D9FF00] rounded-xl cursor-pointer"
       >
         {badgeVisual}
-      </a>
+      </button>
       <AnimatePresence>
         {hovered && (
           <motion.div
@@ -1501,7 +1452,11 @@ function CertificationBadge({
   );
 }
 
-const CertificationsRow = memo(function CertificationsRow() {
+const CertificationsRow = memo(function CertificationsRow({
+  onSelectCert,
+}: {
+  onSelectCert: (cert: typeof certifications[number]) => void;
+}) {
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const { ref, progress } = useSpreadProgress();
   return (
@@ -1517,7 +1472,13 @@ const CertificationsRow = memo(function CertificationsRow() {
               onMouseLeave={() => setHoverIdx(null)}
               className="p-1"
             >
-              <CertificationBadge cert={cert} hovered={hovered} dimmed={dimmed} offset={offset} />
+              <CertificationBadge
+                cert={cert}
+                hovered={hovered}
+                dimmed={dimmed}
+                offset={offset}
+                onSelect={onSelectCert}
+              />
             </div>
           </SpreadItem>
         );
@@ -1533,6 +1494,37 @@ export default function App() {
   const [now, setNow] = useState(() => new Date());
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
+  const [selectedCert, setSelectedCert] = useState<typeof certifications[number] | null>(null);
+  const [resumeDownloading, setResumeDownloading] = useState(false);
+  const resumeTimerRef = useRef<number | null>(null);
+  const heroNameRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    return () => {
+      if (resumeTimerRef.current !== null) window.clearTimeout(resumeTimerRef.current);
+    };
+  }, []);
+
+  const handleResumeClick = useCallback(() => {
+    setResumeDownloading(true);
+    if (resumeTimerRef.current !== null) window.clearTimeout(resumeTimerRef.current);
+    resumeTimerRef.current = window.setTimeout(() => setResumeDownloading(false), 950);
+  }, []);
+
+  const handleHeroNameMove = useCallback((e: React.MouseEvent<HTMLSpanElement>) => {
+    const el = heroNameRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    el.style.setProperty("--torch-x", `${e.clientX - rect.left}px`);
+    el.style.setProperty("--torch-y", `${e.clientY - rect.top}px`);
+    el.style.setProperty("--torch-opacity", "1");
+  }, []);
+
+  const handleHeroNameLeave = useCallback(() => {
+    const el = heroNameRef.current;
+    if (!el) return;
+    el.style.setProperty("--torch-opacity", "0");
+  }, []);
 
   const shouldReduceMotion = useReducedMotion();
 
@@ -1604,12 +1596,13 @@ export default function App() {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         if (selectedProject) setSelectedProject(null);
+        if (selectedCert) setSelectedCert(null);
         if (mobileMenuOpen) setMobileMenuOpen(false);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [selectedProject, mobileMenuOpen]);
+  }, [selectedProject, selectedCert, mobileMenuOpen]);
 
   const handleLoadComplete = useCallback(() => setLoaded(true), []);
 
@@ -1625,6 +1618,62 @@ export default function App() {
       <style>{`
         @media (pointer: fine) { *, *::before, *::after { cursor: none !important; } }
         @keyframes dotblink { 0%,100% { opacity:1; } 50% { opacity:0.2; } }
+        .hero-torch-overlay {
+          color: transparent;
+          -webkit-background-clip: text;
+          background-clip: text;
+          background-image: radial-gradient(
+            circle 115px at var(--torch-x, 50%) var(--torch-y, 50%),
+            #D9FF00 0%,
+            rgba(217, 255, 0, 0.72) 34%,
+            rgba(217, 255, 0, 0.14) 62%,
+            transparent 82%
+          );
+          opacity: var(--torch-opacity, 0);
+          transition: opacity 0.25s ease;
+        }
+        @keyframes btnNudgeRight {
+          0%, 100% { transform: translateX(0); }
+          42% { transform: translateX(5px); }
+        }
+        @keyframes btnNudgeUp {
+          0%, 100% { transform: translateY(0); }
+          42% { transform: translateY(-4px); }
+        }
+        @keyframes btnPopDiag {
+          0%, 100% { transform: translate(0, 0); }
+          42% { transform: translate(3.5px, -3.5px); }
+        }
+        @keyframes btnMailPulse {
+          0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+          38% { transform: translateY(-2.5px) rotate(-10deg) scale(1.1); }
+          70% { transform: translateY(0.5px) rotate(4deg) scale(1.02); }
+        }
+        @keyframes btnPlaneHover {
+          0%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+          42% { transform: translate(5px, -4.5px) rotate(-10deg) scale(1.1); }
+        }
+        @keyframes btnSpinOnce {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+        @keyframes resumeArrowLoop {
+          0% { transform: translateY(0); opacity: 1; }
+          36% { transform: translateY(15px); opacity: 0; }
+          37% { transform: translateY(-15px); opacity: 0; }
+          76% { transform: translateY(0); opacity: 1; }
+          100% { transform: translateY(0); opacity: 1; }
+        }
+        @media (prefers-reduced-motion: no-preference) {
+          .group:hover .btn-anim-right { animation: btnNudgeRight 0.52s cubic-bezier(0.16, 1, 0.3, 1); }
+          .group:hover .btn-anim-up { animation: btnNudgeUp 0.52s cubic-bezier(0.16, 1, 0.3, 1); }
+          .group:hover .btn-anim-diag { animation: btnPopDiag 0.52s cubic-bezier(0.16, 1, 0.3, 1); }
+          .group:hover .btn-anim-mail { animation: btnMailPulse 0.56s cubic-bezier(0.16, 1, 0.3, 1); }
+          .group:hover .btn-anim-plane { animation: btnPlaneHover 0.58s cubic-bezier(0.16, 1, 0.3, 1); }
+          .group:hover .btn-anim-spin { animation: btnSpinOnce 0.55s cubic-bezier(0.16, 1, 0.3, 1); }
+          .group:hover .resume-arrow-anim { animation: resumeArrowLoop 0.95s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+          .resume-arrow-playing { animation: resumeArrowLoop 0.95s cubic-bezier(0.45, 0, 0.55, 1) 1; }
+        }
         section[id] { scroll-margin-top: 84px; }
         body { background: #050505; }
         h1, h2, h3 { font-family: 'Plus Jakarta Sans', sans-serif; }
@@ -1660,9 +1709,9 @@ export default function App() {
           initial={{ y: -24, opacity: 0 }}
           animate={loaded ? { y: 0, opacity: 1 } : { y: -24, opacity: 0 }}
           transition={{ duration: 0.45, ease: EASE_DECEL }}
-          className="fixed top-0 left-0 right-0 z-[900] flex flex-col items-center pointer-events-none px-4 md:px-[44px]"
+          className="fixed top-0 left-0 right-0 z-[900] flex flex-col items-center pointer-events-none px-4 md:px-[40px]"
         >
-          {/* Tightly aligned to content width (+~4px each side); pops out into frosted glass on scroll */}
+          {/* Tightly aligned to content width (+~8px each side); pops out into frosted glass on scroll */}
           <motion.div
             animate={
               shouldReduceMotion
@@ -1674,7 +1723,7 @@ export default function App() {
             }
             transition={{ duration: 0.34, ease: EASE_DECEL }}
             className={[
-              "pointer-events-auto w-full max-w-[1192px] border transition-[background-color,border-color,box-shadow,backdrop-filter] duration-300 will-change-transform",
+              "pointer-events-auto w-full max-w-[1200px] border transition-[background-color,border-color,box-shadow,backdrop-filter] duration-300 will-change-transform",
               scrolled ? "backdrop-blur-2xl" : "backdrop-blur-md",
             ].join(" ")}
             style={{
@@ -1689,7 +1738,7 @@ export default function App() {
             }}
           >
             <nav
-              className="flex items-center justify-between w-full h-14 px-2.5 md:px-3"
+              className="flex items-center justify-between w-full h-14 px-3.5 md:px-4"
               aria-label="Primary Navigation"
             >
             {/* Zone 1: Single element wordmark */}
@@ -1731,14 +1780,28 @@ export default function App() {
                 download="Kartik_Bhatt_Resume.pdf"
                 target="_blank"
                 rel="noreferrer"
+                onClick={handleResumeClick}
                 whileHover={shouldReduceMotion ? undefined : { scale: 1.04 }}
                 whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }}
                 transition={SPRING_SNAPPY}
-                className="bg-[#D9FF00] text-black px-4 py-2 rounded-xl text-xs font-bold tracking-wider uppercase flex items-center gap-1.5 hover:bg-[#cbf000] shadow-[0_0_20px_rgba(217,255,0,0.25)] focus-visible:outline-none"
+                className="group bg-[#D9FF00] text-black px-4 py-2 rounded-xl text-xs font-bold tracking-wider uppercase flex items-center gap-1.5 hover:bg-[#cbf000] shadow-[0_0_20px_rgba(217,255,0,0.25)] hover:shadow-[0_0_28px_rgba(217,255,0,0.38)] transition-[background-color,box-shadow] focus-visible:outline-none"
                 data-testid="download-resume-btn"
               >
                 <span>Resume</span>
-                <Download size={13} aria-hidden="true" />
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <defs>
+                    <clipPath id="resume-arrow-clip">
+                      <rect x="2" y="1" width="20" height="16.5" />
+                    </clipPath>
+                  </defs>
+                  <g clipPath="url(#resume-arrow-clip)">
+                    <g className={resumeDownloading && !shouldReduceMotion ? "resume-arrow-playing" : "resume-arrow-anim"}>
+                      <path d="M12 3v12" />
+                      <path d="m7 10 5 5 5-5" />
+                    </g>
+                  </g>
+                  <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+                </svg>
               </motion.a>
 
               {/* Mobile toggle button (shown on < lg) */}
@@ -1815,23 +1878,56 @@ export default function App() {
                     </span>
                   </motion.div>
 
-                  {/* Main Typography with masked slide-up reveal */}
-                  <div className="overflow-hidden">
+                  {/* Main Typography with masked slide-up reveal + cursor-tracked green torch clipped to letters */}
+                  <div className="overflow-visible">
                     <motion.h1
                       className="text-[72px] sm:text-[98px] md:text-[118px] lg:text-[128px] font-black leading-[0.88] tracking-tighter text-white"
                       initial={{ y: 40, opacity: 0 }}
                       animate={loaded ? { y: 0, opacity: 1 } : { y: 40, opacity: 0 }}
                       transition={{ duration: 0.65, ease: EASE_DECEL, delay: 0.15 }}
                     >
-                      kartik<br />
-                      <span className="text-white/85">bhatt</span>
-                      <span className="text-[#D9FF00]">_</span>
+                      <span
+                        ref={heroNameRef}
+                        onMouseMove={shouldReduceMotion ? undefined : handleHeroNameMove}
+                        onMouseLeave={shouldReduceMotion ? undefined : handleHeroNameLeave}
+                        className="relative inline-block select-none"
+                      >
+                        <span className="block">
+                          kartik<br />
+                          <span>bhatt</span>
+                          <span
+                            className="text-[#D9FF00]"
+                            style={shouldReduceMotion ? undefined : { animation: "dotblink 1.4s ease-in-out infinite" }}
+                          >
+                            _
+                          </span>
+                        </span>
+                        {!shouldReduceMotion && (
+                          <span
+                            aria-hidden="true"
+                            className="hero-torch-overlay absolute inset-0 pointer-events-none block"
+                          >
+                            kartik<br />
+                            <span>bhatt</span>
+                            <span className="text-transparent">_</span>
+                          </span>
+                        )}
+                      </span>
                     </motion.h1>
                   </div>
 
+                  {/* Cycling specialization ticker */}
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={loaded ? { opacity: 1, y: 0 } : { opacity: 0, y: 10 }}
+                    transition={{ duration: 0.5, ease: EASE_DECEL, delay: 0.25 }}
+                  >
+                    <HeroRoleTicker />
+                  </motion.div>
+
                   {/* Professional Bio */}
                   <motion.p
-                    className="mt-6 md:mt-7 text-base sm:text-lg md:text-xl text-white/85 font-normal leading-relaxed max-w-xl"
+                    className="mt-4 md:mt-5 text-base sm:text-lg md:text-xl text-white/85 font-normal leading-relaxed max-w-xl"
                     initial={{ opacity: 0, y: 15 }}
                     animate={loaded ? { opacity: 1, y: 0 } : { opacity: 0, y: 15 }}
                     transition={{ duration: 0.6, ease: EASE_DECEL, delay: 0.3 }}
@@ -1867,10 +1963,10 @@ export default function App() {
                       whileHover={shouldReduceMotion ? undefined : { scale: 1.03, y: -2 }}
                       whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
                       transition={SPRING_SNAPPY}
-                      className="px-7 py-3.5 rounded-xl bg-white/10 hover:bg-[#D9FF00] hover:text-black border border-white/10 hover:border-transparent font-bold text-xs uppercase tracking-wider transition-colors flex items-center gap-2 group text-white"
+                      className="px-7 py-3.5 rounded-xl bg-[#D9FF00] hover:bg-[#cbf000] text-black shadow-[0_0_24px_rgba(217,255,0,0.22)] hover:shadow-[0_0_34px_rgba(217,255,0,0.38)] font-bold text-xs uppercase tracking-wider transition-[background-color,box-shadow] flex items-center gap-2 group"
                     >
                       <span>Explore Projects</span>
-                      <ArrowRight size={14} className="group-hover:translate-x-1.5 transition-transform duration-200" />
+                      <ArrowRight size={14} className="btn-anim-right" />
                     </motion.a>
                     <motion.a
                       href="#contact"
@@ -1878,9 +1974,10 @@ export default function App() {
                       whileHover={shouldReduceMotion ? undefined : { scale: 1.03, y: -2 }}
                       whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
                       transition={SPRING_SNAPPY}
-                      className="px-7 py-3.5 rounded-xl border border-white/15 hover:border-white/40 text-white/90 hover:text-white font-bold text-xs uppercase tracking-wider transition-colors"
+                      className="px-7 py-3.5 rounded-xl border border-white/15 hover:border-[#D9FF00]/45 hover:bg-white/[0.04] text-white/90 hover:text-white font-bold text-xs uppercase tracking-wider transition-colors flex items-center gap-2 group"
                     >
-                      Get in Touch
+                      <span>Get in Touch</span>
+                      <Mail size={13} className="text-white/60 group-hover:text-[#D9FF00] transition-colors duration-200 btn-anim-mail" />
                     </motion.a>
                   </motion.div>
                 </div>
@@ -2325,13 +2422,16 @@ export default function App() {
                   </div>
                 }
               >
-                {allProjects.map(p => (
-                  <div
+                {allProjects.map((p, i) => (
+                  <ConveyorCard
                     key={p.id}
-                    data-testid={`project-card-${p.id}`}
+                    index={i}
+                    total={allProjects.length}
+                    testId={`project-card-${p.id}`}
                     className="w-[min(82vw,420px)] shrink-0 flex"
                   >
                     <LuxuryCard
+                      disableReveal
                       onClick={() => setSelectedProject(p)}
                       className="p-6 sm:p-7 flex flex-col justify-between h-full w-full gap-5 select-none"
                     >
@@ -2370,10 +2470,10 @@ export default function App() {
 
                       <div className="pt-4 border-t border-white/5 flex items-center justify-between text-xs font-semibold text-white/50 hover:text-white transition-colors">
                         <span>View Project Breakdown</span>
-                        <ArrowRight size={14} className="group-hover:translate-x-1.5 transition-transform duration-200" />
+                        <ArrowRight size={14} className="btn-anim-right" />
                       </div>
                     </LuxuryCard>
-                  </div>
+                  </ConveyorCard>
                 ))}
               </HorizontalScroller>
             ) : (
@@ -2435,7 +2535,7 @@ export default function App() {
 
                         <div className="pt-4 border-t border-white/5 flex items-center justify-between text-xs font-semibold text-white/50 hover:text-white transition-colors">
                           <span>View Project Breakdown</span>
-                          <ArrowRight size={14} className="group-hover:translate-x-1.5 transition-transform duration-200" />
+                          <ArrowRight size={14} className="btn-anim-right" />
                         </div>
                       </LuxuryCard>
                     </motion.div>
@@ -2482,7 +2582,7 @@ export default function App() {
                 subtitle="Industry certifications from Microsoft, Oracle, KPMG, Anthropic, Cisco, and NASBA validating architecture, AI fluency, and Lean Six Sigma methodology."
               />
 
-              <CertificationsRow />
+              <CertificationsRow onSelectCert={setSelectedCert} />
             </div>
           </section>
 
@@ -2584,10 +2684,22 @@ export default function App() {
 
           {/* FOOTER */}
           <footer className="py-5 px-6 md:px-12 border-t border-white/5">
-            <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-2">
-              <p className="text-[10px] font-mono font-bold text-white/30 uppercase tracking-wider">
-                © {new Date().getFullYear()} Kartik Bhatt. All rights reserved.
+            <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+              <p className="text-[10px] font-mono font-bold text-white/35 uppercase tracking-wider">
+                © 2026–27 Kartik Bhatt. All rights reserved.
               </p>
+              <div className="flex items-center gap-4 text-[10px] font-mono font-bold text-white/35 uppercase tracking-wider">
+                <span>New Delhi, India</span>
+                <span className="text-white/15" aria-hidden="true">·</span>
+                <a
+                  href="#"
+                  onClick={(e) => handleAnchorClick(e, "#")}
+                  className="group inline-flex items-center gap-1 hover:text-[#D9FF00] transition-colors"
+                >
+                  <span>Back to top</span>
+                  <ArrowUp size={11} className="btn-anim-up" />
+                </a>
+              </div>
             </div>
           </footer>
         </main>
@@ -2640,9 +2752,10 @@ export default function App() {
 
                 <motion.button
                   onClick={() => setSelectedProject(null)}
-                  whileHover={shouldReduceMotion ? undefined : { scale: 1.08 }}
+                  whileHover={shouldReduceMotion ? undefined : { scale: 1.08, rotate: 90 }}
                   whileTap={shouldReduceMotion ? undefined : { scale: 0.92 }}
-                  className="p-2 sm:p-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white/80 hover:text-white transition-colors focus-visible:outline-none shrink-0"
+                  transition={{ duration: 0.2, ease: EASE_DECEL }}
+                  className="p-2 sm:p-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white/80 hover:text-white transition-colors focus-visible:outline-none shrink-0 cursor-pointer"
                   aria-label="Close project details"
                   data-testid="close-project-modal"
                 >
@@ -2714,6 +2827,110 @@ export default function App() {
                         ))}
                       </div>
                     </div>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* CERTIFICATION DETAIL MODAL (Same-Window Viewer with Company Bar & Jump Link) */}
+      <AnimatePresence>
+        {selectedCert && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.16, ease: EASE_EXIT } }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-[1000] flex items-center justify-center p-4 sm:p-6 bg-black/85 backdrop-blur-xl"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="modal-cert-title"
+            onClick={() => setSelectedCert(null)}
+            data-testid="certification-modal"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 10, transition: { duration: 0.16, ease: EASE_EXIT } }}
+              transition={{ duration: 0.22, ease: EASE_DECEL }}
+              className="relative w-full max-w-2xl bg-[#0c0c0c] border border-white/15 rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Top Bar: Certifying Agency Name (once, accent color) + Close */}
+              <div className="flex items-center justify-between gap-3 px-5 sm:px-7 py-4 border-b border-white/10 bg-white/[0.02]">
+                <span
+                  className="text-xs font-mono font-bold tracking-[0.2em] uppercase"
+                  style={{ color: selectedCert.accent }}
+                >
+                  {selectedCert.issuer}
+                </span>
+
+                <motion.button
+                  type="button"
+                  onClick={() => setSelectedCert(null)}
+                  whileHover={shouldReduceMotion ? undefined : { scale: 1.08, rotate: 90 }}
+                  whileTap={shouldReduceMotion ? undefined : { scale: 0.92 }}
+                  transition={{ duration: 0.2, ease: EASE_DECEL }}
+                  className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-white/80 hover:text-white transition-colors cursor-pointer"
+                  aria-label="Close certification details"
+                  data-testid="close-certification-modal"
+                >
+                  <X size={16} />
+                </motion.button>
+              </div>
+
+              {/* Body: Badge stretches to match exact height of right-hand details */}
+              <div className="p-6 sm:p-8 flex flex-col sm:flex-row items-center sm:items-stretch gap-6 sm:gap-8">
+                <div className="w-40 h-40 sm:w-44 md:w-48 sm:h-auto shrink-0 rounded-2xl bg-white/[0.03] border border-white/10 p-5 flex items-center justify-center">
+                  <img
+                    src={selectedCert.image}
+                    alt={`${selectedCert.issuer} ${selectedCert.name}`}
+                    className="w-full h-full max-h-48 object-contain"
+                    style={{ filter: `drop-shadow(0 0 18px ${selectedCert.accent}45)` }}
+                  />
+                </div>
+
+                <div className="flex-1 flex flex-col justify-between text-center sm:text-left min-w-0">
+                  <div>
+                    <div className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold tracking-[0.2em] uppercase text-[#D9FF00] mb-2">
+                      <ShieldCheck size={13} />
+                      <span>Verified Credential</span>
+                    </div>
+                    <h2
+                      id="modal-cert-title"
+                      className="text-xl sm:text-2xl font-extrabold tracking-tight text-white leading-snug"
+                    >
+                      {selectedCert.name}
+                    </h2>
+                    <p className="text-sm text-white/60 mt-2.5 leading-relaxed font-light">
+                      {selectedCert.code !== selectedCert.issuer ? (
+                        <>Credential ID <span className="font-mono text-white/85">{selectedCert.code}</span>. </>
+                      ) : null}
+                      Open the official portal to inspect the live badge and issuance record.
+                    </p>
+                  </div>
+
+                  <div className="mt-5 flex flex-wrap items-center justify-center sm:justify-start gap-3">
+                    <motion.a
+                      href={selectedCert.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      whileHover={shouldReduceMotion ? undefined : { scale: 1.03, y: -1 }}
+                      whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
+                      transition={SPRING_SNAPPY}
+                      className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#D9FF00] hover:bg-[#cbf000] text-black shadow-[0_0_22px_rgba(217,255,0,0.2)] hover:shadow-[0_0_30px_rgba(217,255,0,0.34)] text-xs font-bold uppercase tracking-wider transition-[background-color,box-shadow]"
+                    >
+                      <span>Verify Certification</span>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="overflow-visible">
+                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                        <g className="btn-anim-diag">
+                          <path d="M15 3h6v6" />
+                          <path d="M10 14 21 3" />
+                        </g>
+                      </svg>
+                    </motion.a>
                   </div>
                 </div>
               </div>

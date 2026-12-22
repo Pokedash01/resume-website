@@ -11,8 +11,10 @@
 import React, {
   Fragment,
   ReactNode,
+  createContext,
   memo,
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -160,20 +162,27 @@ export function WeightedSmoothScroll() {
     };
 
     const tick = () => {
-      const maxScroll = getMaxScroll();
-      targetY = Math.max(0, Math.min(maxScroll, targetY));
-
-      // Composed damped interpolation: weighty feel without sluggish rubberiness
-      const diff = targetY - currentY;
-      if (Math.abs(diff) < 0.4) {
-        currentY = targetY;
-        window.scrollTo(0, currentY);
+      // If something external jumped the page far away from our cursor, sync cleanly instead of fighting/snapping
+      if (Math.abs(window.scrollY - currentY) > 120) {
+        currentY = window.scrollY;
+        targetY = window.scrollY;
         stopLoop();
         return;
       }
 
-      currentY += diff * 0.11;
-      window.scrollTo(0, currentY);
+      const maxScroll = getMaxScroll();
+      targetY = Math.max(0, Math.min(maxScroll, targetY));
+
+      const diff = targetY - currentY;
+      if (Math.abs(diff) < 0.45) {
+        currentY = targetY;
+        window.scrollTo({ top: currentY, behavior: "instant" as ScrollBehavior });
+        stopLoop();
+        return;
+      }
+
+      currentY += diff * 0.115;
+      window.scrollTo({ top: currentY, behavior: "instant" as ScrollBehavior });
       rafId = requestAnimationFrame(tick);
     };
 
@@ -206,37 +215,27 @@ export function WeightedSmoothScroll() {
       const timeSinceLast = now - lastWheelTime;
       lastWheelTime = now;
 
-      // Sync with real scrollY if something external jumped it
-      if (!animating && Math.abs(window.scrollY - currentY) > 4) {
+      // Keep internal pointer synced cleanly whenever idle
+      if (!animating) {
         currentY = window.scrollY;
         targetY = window.scrollY;
       }
 
-      // If a KPI CountUp is rolling in the upper framing zone, gently resist downward scrolling
-      // (never lock when scrolling back up so navigation always feels natural).
-      if (isScrollGateActive() && delta > 0) {
-        if (gateAnchorScrollY !== null) {
-          const gentleDrift = Math.min(10, delta * 0.05);
-          targetY = Math.min(gateAnchorScrollY + 18, targetY + gentleDrift);
-          startLoop();
-        }
-        return;
-      }
-
-      // If user scrolls upward, release any active lock immediately
+      // If user scrolls upward, gently release any CountUp viscous damping immediately
       if (delta < 0 && isScrollGateActive()) {
         releaseScrollGate();
       }
 
-      // Weight curve: cap sudden large wheel spikes so scrolling stays composed
-      const maxTick = timeSinceLast < 50 ? 120 : 165;
-      const weightedDelta = Math.max(-maxTick, Math.min(maxTick, delta * 0.72));
+      // Gentle viscous slowdown while a CountUp rolls in view — never freezes or snaps backward
+      const isCounting = isScrollGateActive() && delta > 0;
+      const maxTick = isCounting ? 42 : timeSinceLast < 50 ? 96 : 132;
+      const multiplier = isCounting ? 0.34 : 0.66;
+      const weightedDelta = Math.max(-maxTick, Math.min(maxTick, delta * multiplier));
       targetY = Math.max(0, Math.min(getMaxScroll(), targetY + weightedDelta));
       startLoop();
     };
 
     const onNativeScroll = () => {
-      // Keep internal pointers synced when user drags scrollbar or presses PageDown/Home/End
       if (!animating) {
         currentY = window.scrollY;
         targetY = window.scrollY;
@@ -244,7 +243,6 @@ export function WeightedSmoothScroll() {
     };
 
     const onPointerDown = () => {
-      // Release lock if user grabs scrollbar directly
       if (isScrollGateActive()) releaseScrollGate();
       stopLoop();
       currentY = window.scrollY;
@@ -591,6 +589,49 @@ export const SpreadItem = memo(function SpreadItem({
   );
 });
 
+const ConveyorProgressContext = createContext<MotionValue<number> | null>(null);
+
+export const ConveyorCard = memo(function ConveyorCard({
+  index,
+  total,
+  children,
+  className = "",
+  testId,
+}: {
+  index: number;
+  total: number;
+  children: ReactNode;
+  className?: string;
+  testId?: string;
+}) {
+  const ctxProgress = useContext(ConveyorProgressContext);
+  const reduced = useReducedMotion();
+  const fallback = useMotionValue(1);
+  const progress = ctxProgress ?? fallback;
+
+  // Staggered conveyor-belt arrival: early cards pop up right on entry,
+  // trailing cards rise cleanly out of the deck as you scroll sideways into them.
+  const maxIdx = Math.max(1, total - 1);
+  const isInitial = index <= 1;
+  const start = isInitial ? 0 : Math.min(0.72, ((index - 1.2) / maxIdx) * 0.78);
+  const end = isInitial ? 0.14 : Math.min(0.96, start + 0.24);
+
+  const y = useTransform(progress, [start, end], reduced ? [0, 0] : [isInitial ? 36 : 74, 0]);
+  const scale = useTransform(progress, [start, end], reduced ? [1, 1] : [isInitial ? 0.94 : 0.88, 1]);
+  const rotate = useTransform(progress, [start, end], reduced ? [0, 0] : [isInitial ? 1.2 : 2.6, 0]);
+  const opacity = useTransform(progress, [start, start + (end - start) * 0.75], reduced ? [1, 1] : [isInitial ? 0.55 : 0.2, 1]);
+
+  return (
+    <motion.div
+      data-testid={testId}
+      style={{ y, scale, rotate, opacity }}
+      className={`will-change-transform origin-bottom ${className}`}
+    >
+      {children}
+    </motion.div>
+  );
+});
+
 export function HorizontalScroller({
   header,
   children,
@@ -603,6 +644,7 @@ export function HorizontalScroller({
   const distanceMV = useMotionValue(0);
   const [distance, setDistance] = useState(1200);
   const { scrollYProgress } = useScroll({ target: wrapRef, offset: ["start start", "end end"] });
+  const smoothProgress = useSpring(scrollYProgress, { stiffness: 120, damping: 28, restDelta: 0.001 });
 
   const measure = useCallback(() => {
     const track = trackRef.current;
@@ -626,36 +668,29 @@ export function HorizontalScroller({
     };
   }, [measure, children]);
 
-  const x = useTransform([scrollYProgress, distanceMV], ([p, d]) => -(p as number) * (d as number));
+  const x = useTransform([smoothProgress, distanceMV], ([p, d]) => -(p as number) * (d as number));
 
   return (
-    <div
-      ref={wrapRef}
-      data-testid="horizontal-scroller"
-      style={{ height: `calc(100vh + ${distance}px)` }}
-      className="relative"
-    >
-      <div className="sticky top-16 md:top-20 h-[calc(100vh-4.5rem)] flex flex-col justify-center overflow-hidden">
-        {header && (
-          <div className="max-w-7xl w-full mx-auto px-6 md:px-12 shrink-0">
-            {header}
-          </div>
-        )}
+    <ConveyorProgressContext.Provider value={smoothProgress}>
+      <div
+        ref={wrapRef}
+        data-testid="horizontal-scroller"
+        style={{ height: `calc(100vh + ${distance}px)` }}
+        className="relative"
+      >
+        <div className="sticky top-16 md:top-20 h-[calc(100vh-4.5rem)] flex flex-col justify-center overflow-hidden">
+          {header && (
+            <div className="max-w-7xl w-full mx-auto px-6 md:px-12 shrink-0">
+              {header}
+            </div>
+          )}
 
-        <motion.div ref={trackRef} style={{ x }} className="flex w-max items-stretch gap-6 px-6 md:px-12 mt-4 sm:mt-6">
-          {children}
-        </motion.div>
-
-        <div className="max-w-7xl w-full mx-auto px-6 md:px-12 mt-6 flex items-center gap-4 shrink-0">
-          <div className="relative h-[2px] flex-1 bg-white/10 overflow-hidden rounded-full">
-            <motion.div
-              className="absolute inset-0 origin-left bg-[#D9FF00]"
-              style={{ scaleX: scrollYProgress }}
-            />
-          </div>
+          <motion.div ref={trackRef} style={{ x }} className="flex w-max items-stretch gap-6 px-6 md:px-12 mt-4 sm:mt-6 will-change-transform">
+            {children}
+          </motion.div>
         </div>
       </div>
-    </div>
+    </ConveyorProgressContext.Provider>
   );
 }
 
