@@ -51,6 +51,8 @@ import {
   Loader2,
   ShieldCheck,
   RotateCw,
+  Copy,
+  Check,
 } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
@@ -1055,13 +1057,23 @@ const ContactForm = memo(function ContactForm() {
   const [planeLaunching, setPlaneLaunching] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [mailtoHref, setMailtoHref] = useState<string | null>(null);
+  const [copiedEmail, setCopiedEmail] = useState(false);
   const shouldReduceMotion = useReducedMotion();
   const launchTimerRef = useRef<number | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     return () => {
       if (launchTimerRef.current !== null) window.clearTimeout(launchTimerRef.current);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
     };
+  }, []);
+
+  const handleCopyEmail = useCallback(() => {
+    navigator.clipboard?.writeText("kb270102@gmail.com").catch(() => {});
+    setCopiedEmail(true);
+    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => setCopiedEmail(false), 2000);
   }, []);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -1097,9 +1109,12 @@ const ContactForm = memo(function ContactForm() {
 
     // Start the network request immediately in parallel with the paper airplane launch
     const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 6000);
+    const timeoutId = window.setTimeout(() => controller.abort(), 12000);
+    const endpoint =
+      (import.meta.env.VITE_CONTACT_FORM_ENDPOINT as string | undefined)?.trim() ||
+      "https://formsubmit.co/ajax/kb270102@gmail.com";
 
-    const requestPromise = fetch("https://formsubmit.co/ajax/kb270102@gmail.com", {
+    const requestPromise = fetch(endpoint, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -1116,6 +1131,9 @@ const ContactForm = memo(function ContactForm() {
       signal: controller.signal,
     }).then(async (res) => {
       const data = await res.json().catch(() => null);
+      if (res.status === 524 || res.status >= 500) {
+        throw new Error(`HTTP_${res.status}`);
+      }
       if (!res.ok || (data && data.success === "false")) {
         const msg = typeof data?.message === "string" ? data.message : "";
         throw new Error(msg || "Could not deliver message right now.");
@@ -1141,14 +1159,18 @@ const ContactForm = memo(function ContactForm() {
       setMessage("");
     } catch (err) {
       const isTimeout = err instanceof DOMException && err.name === "AbortError";
+      const msg = err instanceof Error ? err.message : "";
+      const isServerTimeout = msg.startsWith("HTTP_5");
       setStatus("error");
       setMailtoHref(fallbackMailto);
       setErrorMsg(
-        isTimeout
-          ? "Request timed out. Send via your email app below."
-          : err instanceof Error && err.message.toLowerCase().includes("activat")
-          ? "Inbox awaiting one-time activation. Send via email app below."
-          : "Delivery failed. Send via your email app below."
+        isServerTimeout
+          ? `FormSubmit server timed out (${msg.replace("HTTP_", "")}). Try again shortly or email directly:`
+          : isTimeout
+          ? "Form service timed out. Try again or email directly:"
+          : msg.toLowerCase().includes("activat")
+          ? "Form awaits one-time email activation. Email directly:"
+          : "Delivery failed. Email directly:"
       );
     } finally {
       window.clearTimeout(timeoutId);
@@ -1281,19 +1303,29 @@ const ContactForm = memo(function ContactForm() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
               <div className="min-h-[18px] flex flex-wrap items-center gap-2">
                 {status === "error" && (
-                  <p className="text-[11px] text-rose-400 flex items-center gap-1.5" role="alert">
-                    <AlertCircle size={13} className="shrink-0" />
-                    <span>{errorMsg}</span>
+                  <div className="text-[11px] text-rose-400 flex flex-wrap items-center gap-x-2 gap-y-1" role="alert">
+                    <span className="inline-flex items-center gap-1.5">
+                      <AlertCircle size={13} className="shrink-0" />
+                      <span>{errorMsg}</span>
+                    </span>
                     {mailtoHref && (
                       <a
                         href={mailtoHref}
-                        className="inline-flex items-center gap-1 text-[#D9FF00] underline hover:text-white transition-colors ml-1 whitespace-nowrap group"
+                        className="inline-flex items-center gap-1 text-[#D9FF00] underline hover:text-white transition-colors whitespace-nowrap group"
                       >
                         <span>Open Email App</span>
                         <ArrowUpRight size={12} className="btn-anim-diag" />
                       </a>
                     )}
-                  </p>
+                    <button
+                      type="button"
+                      onClick={handleCopyEmail}
+                      className="inline-flex items-center gap-1 text-white/75 hover:text-[#D9FF00] transition-colors whitespace-nowrap cursor-pointer"
+                    >
+                      {copiedEmail ? <Check size={12} className="text-[#D9FF00]" /> : <Copy size={12} />}
+                      <span>{copiedEmail ? "Copied!" : "Copy Email"}</span>
+                    </button>
+                  </div>
                 )}
               </div>
 
@@ -1709,9 +1741,9 @@ export default function App() {
           initial={{ y: -24, opacity: 0 }}
           animate={loaded ? { y: 0, opacity: 1 } : { y: -24, opacity: 0 }}
           transition={{ duration: 0.45, ease: EASE_DECEL }}
-          className="fixed top-0 left-0 right-0 z-[900] flex flex-col items-center pointer-events-none px-4 md:px-[40px]"
+          className="fixed top-0 left-0 right-0 z-[900] flex flex-col items-center pointer-events-none px-[16px] md:px-[40px]"
         >
-          {/* Tightly aligned to content width (+~8px each side); pops out into frosted glass on scroll */}
+          {/* Exactly 8px wider on left and right than max-w-7xl (1280px) section tiles */}
           <motion.div
             animate={
               shouldReduceMotion
@@ -1723,7 +1755,7 @@ export default function App() {
             }
             transition={{ duration: 0.34, ease: EASE_DECEL }}
             className={[
-              "pointer-events-auto w-full max-w-[1200px] border transition-[background-color,border-color,box-shadow,backdrop-filter] duration-300 will-change-transform",
+              "pointer-events-auto w-full max-w-[1296px] border transition-[background-color,border-color,box-shadow,backdrop-filter] duration-300 will-change-transform",
               scrolled ? "backdrop-blur-2xl" : "backdrop-blur-md",
             ].join(" ")}
             style={{
@@ -1738,7 +1770,7 @@ export default function App() {
             }}
           >
             <nav
-              className="flex items-center justify-between w-full h-14 px-3.5 md:px-4"
+              className="flex items-center justify-between w-full h-14 px-4 md:px-5"
               aria-label="Primary Navigation"
             >
             {/* Zone 1: Single element wordmark */}
@@ -1758,7 +1790,7 @@ export default function App() {
             </a>
 
             {/* Zone 2: Canonical Navigation Links for Desktop */}
-            <div className="hidden lg:flex items-center gap-4 xl:gap-6 text-[11px] font-bold tracking-wider uppercase">
+            <div className="hidden lg:flex items-center gap-5 xl:gap-7 text-[11px] font-bold tracking-wider uppercase">
               {navLinks.map(link => (
                 <motion.a
                   key={link.label}

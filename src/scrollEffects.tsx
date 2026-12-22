@@ -129,11 +129,26 @@ function canScrollInside(target: EventTarget | null, deltaY: number): boolean {
   return false;
 }
 
+const DETENT_SECTION_IDS = [
+  "about",
+  "experience",
+  "education",
+  "toolkit",
+  "work",
+  "certifications",
+  "honors",
+  "contact",
+] as const;
+
+const easeInOutCubic = (t: number) =>
+  t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
 /**
- * Desktop weighted inertia scroll engine + CountUp scroll-lock coordinator.
- * - Adds calm, tactile weight to wheel scrolling so fast spins glide smoothly.
- * - Gently holds the viewport while an on-screen KPI CountUp rolls to completion
- *   (max 1.45s safety cap, bypassed immediately on Escape or nav jump).
+ * Desktop weighted inertia scroll engine + Section Arrival Detent.
+ * - Caps wheel lookahead so fast spins never catapult past multiple sections.
+ * - Gently holds each major section for 2 downward scroll ticks once it is
+ *   completely framed under the header (never snapping backward).
+ * - Uses a calm timed ease curve for navbar anchor jumps (bypassing detents).
  * - Leaves touch devices and reduced-motion users completely native.
  */
 export function WeightedSmoothScroll() {
@@ -148,10 +163,28 @@ export function WeightedSmoothScroll() {
     let targetY = window.scrollY;
     let rafId = 0;
     let animating = false;
+    let navAnimating = false;
+    let navStartY = 0;
+    let navEndY = 0;
+    let navStartTime = 0;
+    let navDuration = 700;
     let lastWheelTime = 0;
+
+    // Section arrival lock state (1-2 scroll-tick pause when section is fully framed)
+    const pausedSections = new Set<string>();
+    let activeDetentId: string | null = null;
+    let detentTicksRemaining = 0;
+    let detentEnteredAt = 0;
+    let prevScrollY = window.scrollY;
 
     const getMaxScroll = () =>
       Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+
+    const clearDetent = () => {
+      activeDetentId = null;
+      detentTicksRemaining = 0;
+      detentEnteredAt = 0;
+    };
 
     const stopLoop = () => {
       if (rafId) {
@@ -159,13 +192,64 @@ export function WeightedSmoothScroll() {
         rafId = 0;
       }
       animating = false;
+      navAnimating = false;
     };
 
-    const tick = () => {
-      // If something external jumped the page far away from our cursor, sync cleanly instead of fighting/snapping
-      if (Math.abs(window.scrollY - currentY) > 120) {
+    const getSectionFrameTop = (el: HTMLElement, id: string): number => {
+      const offset = id === "contact" ? 56 : 72;
+      return Math.max(0, Math.min(getMaxScroll(), Math.round(el.getBoundingClientRect().top + window.scrollY - offset)));
+    };
+
+    const maybeArmDetent = (beforeY: number, afterY: number): number | null => {
+      if (navAnimating || afterY <= beforeY) return null;
+      for (const id of DETENT_SECTION_IDS) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        const frameY = getSectionFrameTop(el, id);
+
+        // Reset pause eligibility if user scrolled clearly back above this section
+        if (afterY < frameY - 240) {
+          pausedSections.delete(id);
+          continue;
+        }
+
+        if (pausedSections.has(id)) continue;
+
+        // Trigger only as we cross into the exact framed position (never snap far backward)
+        if (beforeY < frameY - 4 && afterY >= frameY - 6 && afterY <= frameY + 90) {
+          pausedSections.add(id);
+          activeDetentId = id;
+          detentTicksRemaining = 2;
+          detentEnteredAt = performance.now();
+          return frameY;
+        }
+      }
+      return null;
+    };
+
+    const tick = (now: number) => {
+      // Programmatic navbar jump: calm eased glide that ignores detents and never catapults
+      if (navAnimating) {
+        const t = Math.min(1, (now - navStartTime) / navDuration);
+        const eased = easeInOutCubic(t);
+        currentY = navStartY + (navEndY - navStartY) * eased;
+        targetY = currentY;
+        prevScrollY = currentY;
+        window.scrollTo({ top: currentY, behavior: "instant" as ScrollBehavior });
+        if (t >= 1) {
+          stopLoop();
+          return;
+        }
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
+
+      // If something external jumped the page far away, sync cleanly instead of fighting/snapping
+      if (Math.abs(window.scrollY - currentY) > 140) {
         currentY = window.scrollY;
         targetY = window.scrollY;
+        prevScrollY = currentY;
+        clearDetent();
         stopLoop();
         return;
       }
@@ -176,12 +260,25 @@ export function WeightedSmoothScroll() {
       const diff = targetY - currentY;
       if (Math.abs(diff) < 0.45) {
         currentY = targetY;
+        prevScrollY = currentY;
         window.scrollTo({ top: currentY, behavior: "instant" as ScrollBehavior });
         stopLoop();
         return;
       }
 
-      currentY += diff * 0.115;
+      const beforeY = currentY;
+      currentY += diff * 0.14;
+
+      // Catch section frame cleanly mid-glide if not already locked
+      if (!activeDetentId) {
+        const snapY = maybeArmDetent(beforeY, currentY);
+        if (snapY !== null) {
+          targetY = snapY;
+          if (Math.abs(currentY - snapY) < 1) currentY = snapY;
+        }
+      }
+
+      prevScrollY = currentY;
       window.scrollTo({ top: currentY, behavior: "instant" as ScrollBehavior });
       rafId = requestAnimationFrame(tick);
     };
@@ -194,8 +291,28 @@ export function WeightedSmoothScroll() {
     };
 
     externalScrollTargetSetter = (y: number) => {
-      currentY = window.scrollY;
-      targetY = Math.max(0, Math.min(getMaxScroll(), y));
+      clearDetent();
+      const maxScroll = getMaxScroll();
+      const dest = Math.max(0, Math.min(maxScroll, y));
+      const dist = Math.abs(dest - window.scrollY);
+      if (dist < 4) return;
+
+      // Pre-mark passed sections so landing on a navbar link won't immediately lock
+      for (const id of DETENT_SECTION_IDS) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        const frameY = getSectionFrameTop(el, id);
+        if (frameY <= dest + 20) pausedSections.add(id);
+        else pausedSections.delete(id);
+      }
+
+      navStartY = window.scrollY;
+      navEndY = dest;
+      navStartTime = performance.now();
+      navDuration = Math.min(950, Math.max(480, 320 + dist * 0.14));
+      navAnimating = true;
+      currentY = navStartY;
+      targetY = navEndY;
       startLoop();
     };
 
@@ -205,6 +322,13 @@ export function WeightedSmoothScroll() {
       if (canScrollInside(e.target, e.deltaY)) return;
 
       e.preventDefault();
+
+      // Any manual wheel scroll cancels programmatic nav glide gracefully
+      if (navAnimating) {
+        navAnimating = false;
+        currentY = window.scrollY;
+        targetY = window.scrollY;
+      }
 
       // Normalize delta across mouse wheel / trackpad line modes
       let delta = e.deltaY;
@@ -219,19 +343,63 @@ export function WeightedSmoothScroll() {
       if (!animating) {
         currentY = window.scrollY;
         targetY = window.scrollY;
+        prevScrollY = currentY;
       }
 
-      // If user scrolls upward, gently release any CountUp viscous damping immediately
-      if (delta < 0 && isScrollGateActive()) {
-        releaseScrollGate();
+      // Scrolling upward releases any active section lock or CountUp damping immediately
+      if (delta < 0) {
+        if (activeDetentId) clearDetent();
+        if (isScrollGateActive()) releaseScrollGate();
       }
 
-      // Gentle viscous slowdown while a CountUp rolls in view — never freezes or snaps backward
+      // Auto-clear section hold if the user stopped scrolling and read for >1.4s
+      if (activeDetentId && now - detentEnteredAt > 1400) {
+        clearDetent();
+      }
+
+      // Active 2-scroll-tick hold on a freshly framed section
+      if (activeDetentId && delta > 0) {
+        // Group ultra-rapid trackpad micro-events into deliberate ticks
+        if (timeSinceLast > 90) {
+          detentTicksRemaining -= 1;
+        }
+        if (detentTicksRemaining <= 0) {
+          clearDetent();
+        } else {
+          // Stay gently framed on the section while absorbing this tick
+          return;
+        }
+      }
+
+      // Reset pause flags for sections well below the viewport when scrolling upward
+      if (delta < 0) {
+        for (const id of DETENT_SECTION_IDS) {
+          const el = document.getElementById(id);
+          if (!el) continue;
+          const frameY = getSectionFrameTop(el, id);
+          if (currentY < frameY - 220) {
+            pausedSections.delete(id);
+          }
+        }
+      }
+
+      // Gentle damping while a KPI CountUp rolls in view
       const isCounting = isScrollGateActive() && delta > 0;
-      const maxTick = isCounting ? 42 : timeSinceLast < 50 ? 96 : 132;
-      const multiplier = isCounting ? 0.34 : 0.66;
+      const maxTick = isCounting ? 44 : 92;
+      const multiplier = isCounting ? 0.36 : 0.56;
       const weightedDelta = Math.max(-maxTick, Math.min(maxTick, delta * multiplier));
-      targetY = Math.max(0, Math.min(getMaxScroll(), targetY + weightedDelta));
+
+      // Cap lookahead distance so frantic wheel spins never catapult past multiple sections
+      const proposed = targetY + weightedDelta;
+      const maxLookahead = 190;
+      const clampedTarget = Math.max(
+        currentY - maxLookahead,
+        Math.min(currentY + maxLookahead, Math.max(0, Math.min(getMaxScroll(), proposed)))
+      );
+
+      // Check if this step brings a section cleanly into its framed arrival spot
+      const snapY = delta > 0 ? maybeArmDetent(Math.min(prevScrollY, currentY), clampedTarget) : null;
+      targetY = snapY !== null ? snapY : clampedTarget;
       startLoop();
     };
 
@@ -239,28 +407,34 @@ export function WeightedSmoothScroll() {
       if (!animating) {
         currentY = window.scrollY;
         targetY = window.scrollY;
+        prevScrollY = currentY;
       }
     };
 
     const onPointerDown = () => {
+      clearDetent();
       if (isScrollGateActive()) releaseScrollGate();
       stopLoop();
       currentY = window.scrollY;
       targetY = window.scrollY;
+      prevScrollY = currentY;
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        clearDetent();
         releaseScrollGate();
         return;
       }
       if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(e.key)) {
         const tag = (e.target as HTMLElement | null)?.tagName;
         if (tag === "INPUT" || tag === "TEXTAREA") return;
+        clearDetent();
         releaseScrollGate();
         stopLoop();
         currentY = window.scrollY;
         targetY = window.scrollY;
+        prevScrollY = currentY;
       }
     };
 
