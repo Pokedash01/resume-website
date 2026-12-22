@@ -25,22 +25,29 @@ import {
   HorizontalScroller,
   useMediaQuery,
   ScrollProgressBar,
+  WeightedSmoothScroll,
+  scrollToElementId,
 } from "./scrollEffects";
+import { usePreWarm } from "./hooks/usePreWarm";
 import { StatNodeNetwork } from "./components/StatNodeNetwork";
 import { ACTIVE_STAT_NETWORKS } from "./data/statNetworks";
 import {
   Download,
   Mail,
-  Smartphone,
   Linkedin,
   X,
   Menu,
   ArrowRight,
+  ArrowUpRight,
   ChevronRight,
   Sparkles,
   Layers,
   Cpu,
   Terminal,
+  Send,
+  CheckCircle2,
+  AlertCircle,
+  Loader2,
 } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
@@ -91,52 +98,44 @@ function calcTenure(start: Date, end: Date = new Date()): string {
   return parts.join(" ") || "< 1 MO";
 }
 
-// ─── Cinematic Editorial Preloader (Atmospheric Warm Silver, Pre-warming Assets) ──
+// ─── Complete Asset Manifest (Preloaded & Decoded Behind Loading Veil) ───────
+const PRELOAD_IMAGES = [
+  "/profile.jpg",
+  "/kpmg.svg",
+  "/globallogic.svg",
+  "/ai-901.webp",
+  "/oracle.png",
+  "/ai-transformation-leader.svg",
+  "/ai-business-professional.webp",
+  "/lss-yellow-belt.webp",
+  "/nasba.webp",
+  "/anthropic.jpeg",
+  "/cisco.png",
+] as const;
+
+// ─── Cinematic Editorial Preloader (Real Asset & Font Pre-warming) ────────────
 const LoadingScreen = memo(function LoadingScreen({ onComplete }: { onComplete: () => void }) {
-  const [progress, setProgress] = useState(0);
-  const [phaseText, setPhaseText] = useState("GATHERING ARCHITECTURAL ASSETS");
+  const { progress, phaseText, ready } = usePreWarm(PRELOAD_IMAGES, 950, 3800);
   const [exiting, setExiting] = useState(false);
 
   useEffect(() => {
+    if (!ready) return;
     let cancelled = false;
-    const startTime = Date.now();
-    const duration = 1400; // Calibrated 1.4s: ensures all background DOM nodes, fonts, and SVGs are 100% warm
-
-    const tick = () => {
-      if (cancelled) return;
-      const elapsed = Date.now() - startTime;
-      const p = Math.min(elapsed / duration, 1);
-      const eased = 1 - Math.pow(1 - p, 2.5);
-      const currentPct = Math.round(eased * 100);
-      setProgress(currentPct);
-
-      if (currentPct < 28) {
-        setPhaseText("GATHERING ARCHITECTURAL ASSETS");
-      } else if (currentPct < 60) {
-        setPhaseText("SYNCHRONIZING POWER PLATFORM & COPILOT ECOSYSTEMS");
-      } else if (currentPct < 88) {
-        setPhaseText("ORCHESTRATING KNOWLEDGE TAXONOMY & SECTOR METRICS");
-      } else {
-        setPhaseText("KARTIK BHATT // SYSTEM READY");
+    let t2: number | undefined;
+    const t1 = window.setTimeout(() => {
+      if (!cancelled) {
+        setExiting(true);
+        t2 = window.setTimeout(() => {
+          if (!cancelled) onComplete();
+        }, 420);
       }
-
-      if (p < 1) {
-        requestAnimationFrame(tick);
-      } else {
-        setTimeout(() => {
-          if (!cancelled) {
-            setExiting(true);
-            setTimeout(() => {
-              if (!cancelled) onComplete();
-            }, 400);
-          }
-        }, 150);
-      }
+    }, 140);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(t1);
+      if (t2 !== undefined) window.clearTimeout(t2);
     };
-
-    requestAnimationFrame(tick);
-    return () => { cancelled = true; };
-  }, [onComplete]);
+  }, [ready, onComplete]);
 
   return (
     <AnimatePresence>
@@ -230,20 +229,22 @@ const CustomCursor = memo(function CustomCursor() {
   return (
     <>
       <motion.div
-        className="fixed top-0 left-0 pointer-events-none z-[99999] rounded-full"
+        className="fixed top-0 left-0 pointer-events-none z-[99999] rounded-full w-2 h-2 will-change-transform"
         style={{ x: dotX, y: dotY, translateX: "-50%", translateY: "-50%", background: "#D9FF00" }}
-        animate={{ width: clicking ? 4 : hovered ? 8 : 4, height: clicking ? 4 : hovered ? 8 : 4 }}
+        animate={{ scale: clicking ? 0.5 : hovered ? 1 : 0.5 }}
         transition={{ duration: 0.12 }}
       />
       <motion.div
-        className="fixed top-0 left-0 pointer-events-none z-[99998] rounded-full border"
+        className="fixed top-0 left-0 pointer-events-none z-[99998] rounded-full border w-9 h-9 will-change-transform"
         style={{
-          x: ringX, y: ringY,
-          translateX: "-50%", translateY: "-50%",
-          borderColor: hovered ? "rgba(217,255,0,0.9)" : "rgba(217,255,0,0.25)",
-          transition: "border-color 0.2s",
+          x: ringX,
+          y: ringY,
+          translateX: "-50%",
+          translateY: "-50%",
+          borderColor: hovered ? "rgba(217,255,0,0.9)" : "rgba(217,255,0,0.28)",
+          transition: "border-color 0.18s",
         }}
-        animate={{ width: clicking ? 16 : hovered ? 38 : 24, height: clicking ? 16 : hovered ? 38 : 24 }}
+        animate={{ scale: clicking ? 0.45 : hovered ? 1.05 : 0.65 }}
         transition={{ duration: 0.16 }}
       />
     </>
@@ -293,7 +294,7 @@ const ScrollReveal = memo(function ScrollReveal({
     <motion.div
       initial={shouldReduceMotion ? undefined : getInitial()}
       whileInView={shouldReduceMotion ? undefined : getVisible()}
-      viewport={{ once: false, amount: 0.12 }}
+      viewport={{ once: true, amount: 0.06 }}
       className={className}
     >
       {children}
@@ -301,27 +302,40 @@ const ScrollReveal = memo(function ScrollReveal({
   );
 });
 
-// ─── Parallax Background (Clean architectural grid & subtle ambient halos) ───
+// ─── Interactive AI Neural Scroll Mesh (Expands, Contracts & Drifts on Scroll) ─
+const OUTER_NODES = Array.from({ length: 6 }, (_, i) => {
+  const a = (i * Math.PI) / 3;
+  return { x: 250 + Math.cos(a) * 196, y: 250 + Math.sin(a) * 196 };
+});
+
+const MID_NODES = Array.from({ length: 6 }, (_, i) => {
+  const a = (i * Math.PI) / 3 + Math.PI / 6;
+  return { x: 250 + Math.cos(a) * 118, y: 250 + Math.sin(a) * 118 };
+});
+
+const CORE_NODES = Array.from({ length: 3 }, (_, i) => {
+  const a = (i * 2 * Math.PI) / 3 - Math.PI / 2;
+  return { x: 250 + Math.cos(a) * 44, y: 250 + Math.sin(a) * 44 };
+});
+
 const ParallaxBackground = memo(function ParallaxBackground() {
-  const mouseX = useMotionValue(0);
-  const mouseY = useMotionValue(0);
-
-  const slowX = useSpring(mouseX, { stiffness: 20, damping: 30, mass: 1.2 });
-  const slowY = useSpring(mouseY, { stiffness: 20, damping: 30, mass: 1.2 });
-
   const reduceMotion = useReducedMotion();
-  const { scrollY } = useScroll();
-  const gridScrollY = useTransform(scrollY, [0, 6000], [0, reduceMotion ? 0 : -260]);
-  const haloScrollY = useTransform(scrollY, [0, 6000], [0, reduceMotion ? 0 : 380]);
-  const haloScrollY2 = useTransform(scrollY, [0, 6000], [0, reduceMotion ? 0 : -520]);
+  const { scrollYProgress } = useScroll();
+
+  // Gentle interactive mouse parallax nudge
+  const pointerX = useMotionValue(0);
+  const pointerY = useMotionValue(0);
+  const smoothPX = useSpring(pointerX, { stiffness: 36, damping: 24, mass: 0.9 });
+  const smoothPY = useSpring(pointerY, { stiffness: 36, damping: 24, mass: 0.9 });
 
   useEffect(() => {
-    let raf: number;
+    if (reduceMotion) return;
+    let raf = 0;
     const onMove = (e: MouseEvent) => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
-        mouseX.set((e.clientX / window.innerWidth  - 0.5) * 30);
-        mouseY.set((e.clientY / window.innerHeight - 0.5) * 30);
+        pointerX.set((e.clientX / window.innerWidth - 0.5) * 34);
+        pointerY.set((e.clientY / window.innerHeight - 0.5) * 28);
       });
     };
     window.addEventListener("mousemove", onMove, { passive: true });
@@ -329,40 +343,205 @@ const ParallaxBackground = memo(function ParallaxBackground() {
       window.removeEventListener("mousemove", onMove);
       cancelAnimationFrame(raf);
     };
-  }, [mouseX, mouseY]);
+  }, [pointerX, pointerY, reduceMotion]);
+
+  // Smooth horizontal drift, vertical breathe, and opposing expand/contract waves
+  const meshX = useTransform(
+    scrollYProgress,
+    [0, 0.25, 0.5, 0.78, 1],
+    reduceMotion ? ["0vw", "0vw", "0vw", "0vw", "0vw"] : ["20vw", "-18vw", "16vw", "-14vw", "0vw"]
+  );
+  const meshY = useTransform(
+    scrollYProgress,
+    [0, 0.25, 0.5, 0.78, 1],
+    reduceMotion ? ["0vh", "0vh", "0vh", "0vh", "0vh"] : ["-4vh", "5vh", "-5vh", "4vh", "0vh"]
+  );
+
+  const outerScale = useTransform(
+    scrollYProgress,
+    [0, 0.25, 0.52, 0.78, 1],
+    reduceMotion ? [1, 1, 1, 1, 1] : [0.76, 1.28, 0.82, 1.24, 0.9]
+  );
+  const outerRotate = useTransform(scrollYProgress, [0, 1], [0, reduceMotion ? 0 : 210]);
+
+  const midScale = useTransform(
+    scrollYProgress,
+    [0, 0.25, 0.52, 0.78, 1],
+    reduceMotion ? [1, 1, 1, 1, 1] : [1.14, 0.78, 1.22, 0.78, 1.04]
+  );
+  const midRotate = useTransform(scrollYProgress, [0, 1], [0, reduceMotion ? 0 : -180]);
+
+  const coreScale = useTransform(
+    scrollYProgress,
+    [0, 0.3, 0.6, 0.85, 1],
+    reduceMotion ? [1, 1, 1, 1, 1] : [0.9, 1.22, 0.84, 1.18, 0.98]
+  );
+
+  // Subtle drifting radial glows that track the constellation
+  const glowTopY = useTransform(scrollYProgress, [0, 1], [0, reduceMotion ? 0 : 180]);
+  const glowBotY = useTransform(scrollYProgress, [0, 1], [0, reduceMotion ? 0 : -180]);
 
   return (
     <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden select-none" aria-hidden="true">
-      {/* Delicate architectural grid */}
-      <div className="absolute inset-0 opacity-[0.035]">
-        <motion.div className="absolute inset-0 h-[200%] w-full" style={{ y: gridScrollY }}>
-          <div
-            className="absolute inset-0 origin-top h-full w-full"
-            style={{
-              backgroundImage:
-                "linear-gradient(to right,#D9FF00 1px,transparent 1px),linear-gradient(to bottom,#D9FF00 1px,transparent 1px)",
-              backgroundSize: "96px 96px",
-              transform: "rotateX(60deg) translateY(-20%)",
-            }}
-          />
+      {/* Ultra-soft zero-blur ambient radial pools */}
+      <motion.div
+        style={{
+          y: glowTopY,
+          background:
+            "radial-gradient(circle at center, rgba(217,255,0,0.06) 0%, rgba(217,255,0,0.015) 40%, transparent 70%)",
+        }}
+        className="absolute -top-[18vw] -right-[14vw] w-[58vw] h-[58vw] max-w-[820px] max-h-[820px] will-change-transform"
+      />
+      <motion.div
+        style={{
+          y: glowBotY,
+          background:
+            "radial-gradient(circle at center, rgba(52,211,153,0.045) 0%, rgba(52,211,153,0.01) 42%, transparent 72%)",
+        }}
+        className="absolute -bottom-[20vw] -left-[14vw] w-[54vw] h-[54vw] max-w-[760px] max-h-[760px] will-change-transform"
+      />
+
+      {/* Centered floating AI Neural Constellation (moves L/R, expands & contracts on scroll) */}
+      <div className="absolute inset-0 flex items-center justify-center">
+        <motion.div
+          style={{ x: meshX, y: meshY }}
+          className="will-change-transform"
+        >
+          <motion.div
+            style={{ x: smoothPX, y: smoothPY }}
+            className="relative w-[340px] h-[340px] sm:w-[460px] sm:h-[460px] md:w-[560px] md:h-[560px] opacity-[0.26] will-change-transform"
+          >
+            {/* Outer constellation ring — expands & contracts opposite the mid ring */}
+            <motion.svg
+              viewBox="0 0 500 500"
+              fill="none"
+              style={{ scale: outerScale, rotate: outerRotate }}
+              className="absolute inset-0 w-full h-full will-change-transform"
+            >
+              <circle
+                cx="250"
+                cy="250"
+                r="196"
+                stroke="rgba(255,255,255,0.22)"
+                strokeWidth="0.7"
+                strokeDasharray="4 10"
+              />
+              {OUTER_NODES.map((n, i) => {
+                const next = OUTER_NODES[(i + 1) % OUTER_NODES.length];
+                return (
+                  <g key={`outer-${i}`}>
+                    <line
+                      x1={n.x}
+                      y1={n.y}
+                      x2={next.x}
+                      y2={next.y}
+                      stroke="rgba(255,255,255,0.16)"
+                      strokeWidth="0.75"
+                    />
+                    <line
+                      x1={n.x}
+                      y1={n.y}
+                      x2={250}
+                      y2={250}
+                      stroke="#D9FF00"
+                      strokeOpacity="0.18"
+                      strokeWidth="0.65"
+                    />
+                    <circle
+                      cx={n.x}
+                      cy={n.y}
+                      r={i % 2 === 0 ? 4 : 2.8}
+                      fill="#050505"
+                      stroke={i % 2 === 0 ? "#D9FF00" : "rgba(255,255,255,0.55)"}
+                      strokeWidth="1.2"
+                    />
+                  </g>
+                );
+              })}
+            </motion.svg>
+
+            {/* Mid automation node ring — counter-rotates & inverse-breathes */}
+            <motion.svg
+              viewBox="0 0 500 500"
+              fill="none"
+              style={{ scale: midScale, rotate: midRotate }}
+              className="absolute inset-0 w-full h-full will-change-transform"
+            >
+              <circle
+                cx="250"
+                cy="250"
+                r="118"
+                stroke="#34D399"
+                strokeOpacity="0.32"
+                strokeWidth="0.75"
+              />
+              {MID_NODES.map((n, i) => {
+                const next = MID_NODES[(i + 2) % MID_NODES.length];
+                return (
+                  <g key={`mid-${i}`}>
+                    <line
+                      x1={n.x}
+                      y1={n.y}
+                      x2={next.x}
+                      y2={next.y}
+                      stroke="rgba(52,211,153,0.22)"
+                      strokeWidth="0.7"
+                    />
+                    <rect
+                      x={n.x - 4}
+                      y={n.y - 4}
+                      width="8"
+                      height="8"
+                      rx="1.5"
+                      transform={`rotate(45 ${n.x} ${n.y})`}
+                      fill="#050505"
+                      stroke={i % 2 === 0 ? "#34D399" : "#D9FF00"}
+                      strokeOpacity="0.75"
+                      strokeWidth="1.1"
+                    />
+                  </g>
+                );
+              })}
+            </motion.svg>
+
+            {/* Inner AI inference core */}
+            <motion.svg
+              viewBox="0 0 500 500"
+              fill="none"
+              style={{ scale: coreScale }}
+              className="absolute inset-0 w-full h-full will-change-transform"
+            >
+              <circle
+                cx="250"
+                cy="250"
+                r="52"
+                stroke="#D9FF00"
+                strokeOpacity="0.4"
+                strokeWidth="0.85"
+                strokeDasharray="16 10"
+              />
+              {CORE_NODES.map((n, i) => {
+                const next = CORE_NODES[(i + 1) % CORE_NODES.length];
+                return (
+                  <g key={`core-${i}`}>
+                    <line
+                      x1={n.x}
+                      y1={n.y}
+                      x2={next.x}
+                      y2={next.y}
+                      stroke="#D9FF00"
+                      strokeOpacity="0.35"
+                      strokeWidth="0.85"
+                    />
+                    <circle cx={n.x} cy={n.y} r="3" fill="#D9FF00" fillOpacity="0.7" />
+                  </g>
+                );
+              })}
+              <circle cx="250" cy="250" r="3.5" fill="#D9FF00" fillOpacity="0.8" />
+            </motion.svg>
+          </motion.div>
         </motion.div>
       </div>
-
-      {/* Vertical architectural divider guides */}
-      <div className="absolute inset-y-0 left-8 md:left-16 w-px bg-gradient-to-b from-transparent via-white/5 to-transparent" />
-      <div className="absolute inset-y-0 right-8 md:right-16 w-px bg-gradient-to-b from-transparent via-white/5 to-transparent" />
-
-      {/* Atmospheric ambient halos */}
-      <motion.div style={{ y: haloScrollY }} className="absolute top-[-10%] right-[-6%] w-[55vw] h-[55vw]">
-        <motion.div
-          style={{ x: slowX, y: slowY }}
-          className="w-full h-full bg-[#D9FF00]/10 rounded-full blur-[140px] opacity-25"
-        />
-      </motion.div>
-      <motion.div
-        style={{ y: haloScrollY2 }}
-        className="absolute bottom-[-10%] left-[-6%] w-[45vw] h-[45vw] bg-emerald-500/5 rounded-full blur-[130px] opacity-15"
-      />
     </div>
   );
 });
@@ -402,17 +581,17 @@ const LuxuryCard = memo(function LuxuryCard({
       rel={rel}
       onClick={onClick}
       onMouseMove={handleMouseMove}
-      initial={shouldReduceMotion ? undefined : { opacity: 0, y: 20 }}
+      initial={shouldReduceMotion ? undefined : { opacity: 0, y: 18 }}
       whileInView={shouldReduceMotion ? undefined : { opacity: 1, y: 0 }}
-      viewport={{ once: false, amount: 0.12 }}
-      transition={{ duration: 0.45, ease: EASE_DECEL }}
+      viewport={{ once: true, amount: 0.06 }}
+      transition={{ duration: 0.42, ease: EASE_DECEL }}
       whileHover={!shouldReduceMotion ? { y: -3, transition: { duration: 0.2, ease: EASE_DECEL } } : undefined}
-      whileTap={isInteractive && !shouldReduceMotion ? { scale: 0.98 } : undefined}
+      whileTap={isInteractive && !shouldReduceMotion ? { scale: 0.985 } : undefined}
       className={[
         "spotlight-card relative overflow-hidden rounded-2xl block",
-        "border border-white/10 bg-white/[0.025] backdrop-blur-xl",
+        "border border-white/10 bg-[#0b0b0b]/88",
         "transition-colors duration-300",
-        isInteractive ? "cursor-pointer hover:border-white/25 hover:bg-white/[0.045] hover:shadow-[0_12px_32px_rgba(0,0,0,0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9FF00]" : "hover:border-white/20",
+        isInteractive ? "cursor-pointer hover:border-white/25 hover:bg-[#111111]/92 hover:shadow-[0_12px_32px_rgba(0,0,0,0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9FF00]" : "hover:border-white/20",
         className,
       ].join(" ")}
       {...props}
@@ -870,9 +1049,8 @@ const awards = [
 ];
 
 const contactItems = [
-  { id: "email" as const, icon: <Mail size={22} />, label: "EMAIL", val: "kb270102@gmail.com", href: "mailto:kb270102@gmail.com" },
-  { id: "phone" as const, icon: <Smartphone size={22} />, label: "PHONE", val: "+91-7428062532", href: "tel:+917428062532" },
-  { id: "linkedin" as const, icon: <Linkedin size={22} />, label: "LINKEDIN", val: "linkedin.com/in/kartik-bhatt", href: "https://www.linkedin.com/in/kartik-bhatt-b77249219/" },
+  { id: "email" as const, icon: <Mail size={20} />, label: "EMAIL", val: "kb270102@gmail.com", href: "mailto:kb270102@gmail.com", cta: "Send Email" },
+  { id: "linkedin" as const, icon: <Linkedin size={20} />, label: "LINKEDIN", val: "linkedin.com/in/kartik-bhatt", href: "https://www.linkedin.com/in/kartik-bhatt-b77249219/", cta: "Open Profile" },
 ];
 
 const ContactCard = memo(function ContactCard({
@@ -889,20 +1067,11 @@ const ContactCard = memo(function ContactCard({
     }
     switch (item.id) {
       case "email":
-        return { rotate: [0, -12, 8, -3, 0], y: [0, -4, -1.5], scale: 1.12 };
-      case "phone":
-        return { rotate: [0, -14, 14, -10, 10, -4, 0], y: [0, -1.5, 0], scale: 1.12 };
+        return { rotate: [0, -12, 8, -3, 0], y: [0, -3.5, -1], scale: 1.1 };
       case "linkedin":
-        return { rotate: [0, 8, -4, 0], y: [0, -5, -2], scale: 1.14 };
+        return { rotate: [0, 8, -4, 0], y: [0, -4, -1.5], scale: 1.12 };
     }
   }, [item.id, hovered, shouldReduceMotion]);
-
-  const iconTransition = useMemo(() => {
-    if (item.id === "phone") {
-      return { duration: 0.56, ease: EASE_DECEL };
-    }
-    return { duration: 0.5, ease: EASE_DECEL };
-  }, [item.id]);
 
   return (
     <LuxuryCard
@@ -913,50 +1082,355 @@ const ContactCard = memo(function ContactCard({
       onMouseLeave={() => setHovered(false)}
       onFocus={() => setHovered(true)}
       onBlur={() => setHovered(false)}
-      className="p-7 flex flex-col items-center justify-between gap-4 text-center group h-full select-none cursor-pointer border-white/5 bg-white/[0.01] hover:bg-white/[0.03] transition-all duration-500"
+      className="p-5 flex items-center justify-between gap-4 text-left group flex-1 select-none cursor-pointer border-white/10 bg-white/[0.015] hover:bg-white/[0.035] transition-all duration-300"
       data-testid={`contact-button-${item.id}`}
       aria-label={`${item.label}: ${item.val}`}
     >
-      <div className="flex flex-col items-center gap-3 w-full">
+      <div className="flex items-center gap-4 min-w-0">
         <motion.div
           animate={
             shouldReduceMotion
               ? undefined
               : {
-                  scale: hovered ? 1.12 : 1,
-                  borderColor: hovered ? "rgba(217,255,0,0.45)" : "rgba(255,255,255,0.08)",
+                  scale: hovered ? 1.08 : 1,
+                  borderColor: hovered ? "rgba(217,255,0,0.45)" : "rgba(255,255,255,0.1)",
                   boxShadow: hovered
-                    ? "0 0 24px rgba(217,255,0,0.22)"
+                    ? "0 0 20px rgba(217,255,0,0.22)"
                     : "0 0 0px rgba(0,0,0,0)",
                 }
           }
           transition={{ duration: 0.25, ease: EASE_DECEL }}
-          className="text-white/40 group-hover:text-[#D9FF00] group-hover:bg-[#D9FF00]/10 transition-colors duration-300 p-3 rounded-2xl bg-white/5 border flex items-center justify-center"
+          className="text-white/55 group-hover:text-[#D9FF00] group-hover:bg-[#D9FF00]/10 transition-colors duration-300 p-3 rounded-xl bg-white/5 border shrink-0 flex items-center justify-center"
         >
           <motion.div
             animate={iconMotion}
-            transition={iconTransition}
+            transition={{ duration: 0.5, ease: EASE_DECEL }}
             className="flex items-center justify-center"
           >
             {item.icon}
           </motion.div>
         </motion.div>
-        <div className="text-[9px] font-mono font-bold tracking-[0.25em] text-white/20 group-hover:text-white/50 transition-colors uppercase">
-          {item.label}
-        </div>
-        <div
-          className="text-sm font-semibold text-white/80 group-hover:text-white transition-colors break-all"
-          data-testid={`contact-link-${item.id}`}
-        >
-          {item.val}
+
+        <div className="min-w-0">
+          <div className="text-[9px] font-mono font-bold tracking-[0.22em] text-white/35 group-hover:text-[#D9FF00]/80 transition-colors uppercase">
+            {item.label}
+          </div>
+          <div
+            className="text-sm font-semibold text-white/85 group-hover:text-white transition-colors truncate mt-0.5"
+            data-testid={`contact-link-${item.id}`}
+          >
+            {item.val}
+          </div>
+          <div className="text-[10px] font-mono text-white/30 group-hover:text-[#D9FF00] transition-colors uppercase tracking-wider mt-1">
+            {item.cta}
+          </div>
         </div>
       </div>
 
-      <div className="flex items-center gap-1.5 text-[10px] font-mono font-semibold text-white/20 group-hover:text-[#D9FF00] transition-colors uppercase tracking-wider pt-3 border-t border-white/5 w-full justify-center">
-        <span>{item.id === "email" ? "Send Email" : item.id === "phone" ? "Call Now" : "Open LinkedIn"}</span>
-        <ArrowRight size={10} className="group-hover:translate-x-1 transition-transform duration-300" />
-      </div>
+      <ArrowUpRight
+        size={16}
+        className="text-white/25 group-hover:text-[#D9FF00] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all duration-200 shrink-0"
+      />
     </LuxuryCard>
+  );
+});
+
+// ─── Direct Inbox Contact Form (Grounded Card + Lit Fields + Flying Plane) ──
+const ContactForm = memo(function ContactForm() {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [message, setMessage] = useState("");
+  const [honey, setHoney] = useState("");
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [planeLaunching, setPlaneLaunching] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+  const [mailtoHref, setMailtoHref] = useState<string | null>(null);
+  const shouldReduceMotion = useReducedMotion();
+  const launchTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (launchTimerRef.current !== null) window.clearTimeout(launchTimerRef.current);
+    };
+  }, []);
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (honey) return; // Honeypot spam trap
+
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
+    const trimmedMsg = message.trim();
+
+    if (!trimmedName || !trimmedEmail || !trimmedMsg) {
+      setStatus("error");
+      setMailtoHref(null);
+      setErrorMsg("Please fill in your name, email, and message.");
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setStatus("error");
+      setMailtoHref(null);
+      setErrorMsg("Please enter a valid email address.");
+      return;
+    }
+
+    const fallbackMailto = `mailto:kb270102@gmail.com?subject=${encodeURIComponent(
+      `Portfolio Inquiry from ${trimmedName}`
+    )}&body=${encodeURIComponent(
+      `Name: ${trimmedName}\nEmail: ${trimmedEmail}\n\n${trimmedMsg}`
+    )}`;
+
+    setErrorMsg("");
+    setMailtoHref(null);
+
+    // Start the network request immediately in parallel with the paper airplane launch
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 6000);
+
+    const requestPromise = fetch("https://formsubmit.co/ajax/kb270102@gmail.com", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({
+        name: trimmedName,
+        email: trimmedEmail,
+        message: trimmedMsg,
+        _subject: `Portfolio Inquiry from ${trimmedName}`,
+        _replyto: trimmedEmail,
+        _template: "table",
+      }),
+      signal: controller.signal,
+    }).then(async (res) => {
+      const data = await res.json().catch(() => null);
+      if (!res.ok || (data && data.success === "false")) {
+        const msg = typeof data?.message === "string" ? data.message : "";
+        throw new Error(msg || "Could not deliver message right now.");
+      }
+      return data;
+    });
+
+    if (!shouldReduceMotion) {
+      setPlaneLaunching(true);
+      await new Promise<void>((resolve) => {
+        launchTimerRef.current = window.setTimeout(resolve, 440);
+      });
+      setPlaneLaunching(false);
+    }
+
+    setStatus("sending");
+
+    try {
+      await requestPromise;
+      setStatus("sent");
+      setName("");
+      setEmail("");
+      setMessage("");
+    } catch (err) {
+      const isTimeout = err instanceof DOMException && err.name === "AbortError";
+      setStatus("error");
+      setMailtoHref(fallbackMailto);
+      setErrorMsg(
+        isTimeout
+          ? "Request timed out. Send via your email app below."
+          : err instanceof Error && err.message.toLowerCase().includes("activat")
+          ? "Inbox awaiting one-time activation. Send via email app below."
+          : "Delivery failed. Send via your email app below."
+      );
+    } finally {
+      window.clearTimeout(timeoutId);
+    }
+  };
+
+  const fieldClasses =
+    "w-full rounded-xl bg-black/55 border border-white/12 px-4 py-2.5 text-sm text-white placeholder:text-white/25 outline-none transition-all duration-200 hover:border-[#D9FF00]/35 hover:bg-white/[0.03] hover:shadow-[0_0_16px_rgba(217,255,0,0.07)] focus:border-[#D9FF00]/80 focus:bg-[#D9FF00]/[0.04] focus:shadow-[0_0_24px_rgba(217,255,0,0.16),inset_0_0_0_1px_rgba(217,255,0,0.22)]";
+
+  return (
+    <div className="relative rounded-2xl p-6 sm:p-7 text-left h-full border border-white/10 bg-[#0b0b0b]/90 flex flex-col justify-between overflow-hidden">
+      <div className="flex items-center justify-between gap-2 mb-4">
+        <span className="text-[10px] font-mono font-bold tracking-[0.22em] text-[#D9FF00] uppercase">
+          Send a Message
+        </span>
+      </div>
+
+      <AnimatePresence mode="wait">
+        {status === "sent" ? (
+          <motion.div
+            key="sent"
+            initial={shouldReduceMotion ? undefined : { opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.25, ease: EASE_DECEL }}
+            className="flex-1 flex flex-col items-center justify-center text-center py-6 gap-3"
+          >
+            <div className="p-3 rounded-2xl bg-[#D9FF00]/10 border border-[#D9FF00]/35 text-[#D9FF00]">
+              <CheckCircle2 size={26} />
+            </div>
+            <div>
+              <h3 className="text-base font-bold text-white">Message Sent</h3>
+              <p className="text-xs text-white/60 mt-1 max-w-xs">
+                Thanks for reaching out. Your note is on its way straight to my inbox.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setStatus("idle")}
+              className="mt-1 text-[10px] font-mono font-bold tracking-widest uppercase text-[#D9FF00] hover:underline cursor-pointer"
+            >
+              Send another note
+            </button>
+          </motion.div>
+        ) : (
+          <motion.form
+            key="form"
+            initial={shouldReduceMotion ? undefined : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onSubmit={handleSubmit}
+            className="flex flex-col gap-3.5 flex-1"
+            noValidate
+            data-testid="contact-form"
+          >
+            {/* Hidden honeypot field */}
+            <input
+              type="text"
+              name="_honey"
+              value={honey}
+              onChange={(e) => setHoney(e.target.value)}
+              tabIndex={-1}
+              autoComplete="off"
+              className="hidden"
+              aria-hidden="true"
+            />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div className="group">
+                <label
+                  htmlFor="contact-name"
+                  className="block text-[9px] font-mono font-bold tracking-[0.18em] text-white/45 group-hover:text-white/75 group-focus-within:text-[#D9FF00] uppercase mb-1.5 transition-colors"
+                >
+                  Name
+                </label>
+                <input
+                  id="contact-name"
+                  name="name"
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Your name"
+                  autoComplete="name"
+                  className={fieldClasses}
+                />
+              </div>
+
+              <div className="group">
+                <label
+                  htmlFor="contact-email"
+                  className="block text-[9px] font-mono font-bold tracking-[0.18em] text-white/45 group-hover:text-white/75 group-focus-within:text-[#D9FF00] uppercase mb-1.5 transition-colors"
+                >
+                  Email Address
+                </label>
+                <input
+                  id="contact-email"
+                  name="email"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@company.com"
+                  autoComplete="email"
+                  className={fieldClasses}
+                />
+              </div>
+            </div>
+
+            <div className="flex-1 flex flex-col group">
+              <label
+                htmlFor="contact-message"
+                className="block text-[9px] font-mono font-bold tracking-[0.18em] text-white/45 group-hover:text-white/75 group-focus-within:text-[#D9FF00] uppercase mb-1.5 transition-colors"
+              >
+                Message
+              </label>
+              <textarea
+                id="contact-message"
+                name="message"
+                required
+                rows={3}
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                placeholder="Tell me about your project, role, or idea..."
+                className={`${fieldClasses} flex-1 min-h-[84px] max-h-[130px] resize-none`}
+              />
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
+              <div className="min-h-[18px] flex flex-wrap items-center gap-2">
+                {status === "error" && (
+                  <p className="text-[11px] text-rose-400 flex items-center gap-1.5" role="alert">
+                    <AlertCircle size={13} className="shrink-0" />
+                    <span>{errorMsg}</span>
+                    {mailtoHref && (
+                      <a
+                        href={mailtoHref}
+                        className="text-[#D9FF00] underline hover:text-white transition-colors ml-1 whitespace-nowrap"
+                      >
+                        Open Email App
+                      </a>
+                    )}
+                  </p>
+                )}
+              </div>
+
+              <motion.button
+                type="submit"
+                disabled={status === "sending" || planeLaunching}
+                whileHover={shouldReduceMotion || status === "sending" ? undefined : { scale: 1.02 }}
+                whileTap={shouldReduceMotion || status === "sending" ? undefined : { scale: 0.97 }}
+                transition={SPRING_SNAPPY}
+                className="relative overflow-hidden bg-[#D9FF00] text-black hover:bg-[#cbf000] disabled:opacity-75 disabled:cursor-not-allowed font-bold text-xs uppercase tracking-wider px-6 py-2.5 rounded-xl flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(217,255,0,0.2)] transition-colors shrink-0 cursor-pointer"
+                data-testid="contact-submit-btn"
+              >
+                {status === "sending" ? (
+                  <>
+                    <Loader2 size={14} className="animate-spin" />
+                    <span>Sending...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>{planeLaunching ? "Launching..." : "Send Message"}</span>
+                    <motion.span
+                      className="inline-flex items-center justify-center"
+                      animate={
+                        planeLaunching && !shouldReduceMotion
+                          ? {
+                              x: [0, -5, 46],
+                              y: [0, 4, -38],
+                              rotate: [0, -14, -10],
+                              scale: [1, 0.95, 0.65],
+                              opacity: [1, 1, 0],
+                            }
+                          : { x: 0, y: 0, rotate: 0, scale: 1, opacity: 1 }
+                      }
+                      transition={
+                        planeLaunching
+                          ? { duration: 0.48, times: [0, 0.22, 1], ease: [0.22, 1, 0.36, 1] }
+                          : { duration: 0.2 }
+                      }
+                    >
+                      <Send size={13} />
+                    </motion.span>
+                  </>
+                )}
+              </motion.button>
+            </div>
+          </motion.form>
+        )}
+      </AnimatePresence>
+    </div>
   );
 });
 
@@ -976,7 +1450,8 @@ function CertificationBadge({
     <img
       src={image}
       alt={`${issuer} credential: ${name}`}
-      loading="lazy"
+      loading="eager"
+      decoding="async"
       className="w-full h-full object-contain"
       style={{ filter: hovered ? `drop-shadow(0 0 16px ${accent}80)` : "none" }}
     />
@@ -1081,16 +1556,15 @@ export default function App() {
   const scrollCueOpacity = useTransform(scrollY, [0, 40, 160], [1, 0.4, 0]);
   const scrollCueDisplay = useTransform(scrollY, (v) => (v >= 160 ? "none" : "flex"));
 
-  // Contact headline: lines slide in from alternating sides as the section arrives
+  // Contact headline: bold two-line masthead settles horizontally from opposite edges on arrival
   const contactRef = useRef<HTMLElement>(null);
   const { scrollYProgress: contactProgress } = useScroll({
     target: contactRef,
-    offset: ["start 0.9", "start 0.25"],
+    offset: ["start 0.95", "start 0.35"],
   });
-  const contactX1 = useTransform(contactProgress, [0, 1], [shouldReduceMotion ? 0 : -120, 0]);
-  const contactX2 = useTransform(contactProgress, [0, 1], [shouldReduceMotion ? 0 : 120, 0]);
-  const contactX3 = useTransform(contactProgress, [0, 1], [shouldReduceMotion ? 0 : -60, 0]);
-  const contactOpacity = useTransform(contactProgress, [0, 0.7], [shouldReduceMotion ? 1 : 0, 1]);
+  const contactX1 = useTransform(contactProgress, [0, 1], [shouldReduceMotion ? 0 : -56, 0]);
+  const contactX2 = useTransform(contactProgress, [0, 1], [shouldReduceMotion ? 0 : 56, 0]);
+  const contactOpacity = useTransform(contactProgress, [0, 0.55], [shouldReduceMotion ? 1 : 0.15, 1]);
 
   // Subtle interactive 3D portrait mouse tilt
   const portraitMouseX = useMotionValue(0);
@@ -1117,9 +1591,10 @@ export default function App() {
     return () => clearInterval(id);
   }, []);
 
-  // Track scroll position for navbar styling
+  // Track scroll position for docked → de-docked navbar transition
   useEffect(() => {
-    const fn = () => setScrolled(window.scrollY > 30);
+    const fn = () => setScrolled(window.scrollY > 36);
+    fn();
     window.addEventListener("scroll", fn, { passive: true });
     return () => window.removeEventListener("scroll", fn);
   }, []);
@@ -1138,35 +1613,34 @@ export default function App() {
 
   const handleLoadComplete = useCallback(() => setLoaded(true), []);
 
+  const handleAnchorClick = useCallback((e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    if (!href.startsWith("#")) return;
+    e.preventDefault();
+    setMobileMenuOpen(false);
+    scrollToElementId(href, href === "#contact" ? 56 : 72);
+  }, []);
+
   return (
     <div className="min-h-screen bg-[#050505] text-white font-sans overflow-x-clip selection:bg-[#D9FF00] selection:text-black">
       <style>{`
         @media (pointer: fine) { *, *::before, *::after { cursor: none !important; } }
         @keyframes dotblink { 0%,100% { opacity:1; } 50% { opacity:0.2; } }
-        section[id] { scroll-margin-top: 88px; }
-        // Emil Kowalski's vertical rhythm
-        section { margin-bottom: 96px; }
-        .whitespace-lg { margin-bottom: 48px; }
-        .whitespace-sm { margin-bottom: 24px; }
-        // Taste skill's dark editorial base
+        section[id] { scroll-margin-top: 84px; }
         body { background: #050505; }
-        // Glassmorphism and micro-textures
-        .glass { background: rgba(10,10,10,0.55); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.07); }
-        // Neon accent color
-        .neon { color: #D9FF00; }
-        .neon-glow { box-shadow: 0 0 24px rgba(217,255,0,0.18); }
-        // Editorial typography hierarchy
         h1, h2, h3 { font-family: 'Plus Jakarta Sans', sans-serif; }
         .font-mono { font-family: 'JetBrains Mono', monospace; }
       `}</style>
 
+      {/* Weighted Inertia Smooth Scroll + CountUp Scroll Gate */}
+      <WeightedSmoothScroll />
+
       {/* Custom Cursor with magnetic behavior */}
       <div className="hidden md:block"><CustomCursor /></div>
 
-      {/* Cinematic Editorial Preloader */}
+      {/* Cinematic Editorial Preloader (Real Preloading & Font Warm-up) */}
       <LoadingScreen onComplete={handleLoadComplete} />
 
-      {/* Scroll Progress Indicator */}
+      {/* Top Scroll Progress Indicator */}
       <ScrollProgressBar />
 
       {/*
@@ -1180,26 +1654,48 @@ export default function App() {
         <ParallaxBackground />
 
         {/* ══════════════════════════════════════════════════
-            TOP BAR CONTRACT: [Wordmark] — [Nav Links] — [Action]
+            TOP BAR CONTRACT: Stable links, smooth glass pop-out on scroll (no squishing)
         ══════════════════════════════════════════════════ */}
         <motion.header
           initial={{ y: -24, opacity: 0 }}
           animate={loaded ? { y: 0, opacity: 1 } : { y: -24, opacity: 0 }}
-          transition={{ duration: 0.5, ease: EASE_DECEL }}
-          className="fixed top-4 left-1/2 -translate-x-1/2 w-[94%] md:w-[92%] max-w-7xl z-[900]"
+          transition={{ duration: 0.45, ease: EASE_DECEL }}
+          className="fixed top-0 left-0 right-0 z-[900] flex flex-col items-center pointer-events-none px-4 md:px-[44px]"
         >
-          <nav
-            className="relative backdrop-blur-xl border rounded-2xl px-4 md:px-7 h-16 flex items-center justify-between transition-all duration-300"
+          {/* Tightly aligned to content width (+~4px each side); pops out into frosted glass on scroll */}
+          <motion.div
+            animate={
+              shouldReduceMotion
+                ? undefined
+                : {
+                    y: scrolled ? 10 : 0,
+                    borderRadius: scrolled ? 14 : 0,
+                  }
+            }
+            transition={{ duration: 0.34, ease: EASE_DECEL }}
+            className={[
+              "pointer-events-auto w-full max-w-[1192px] border transition-[background-color,border-color,box-shadow,backdrop-filter] duration-300 will-change-transform",
+              scrolled ? "backdrop-blur-2xl" : "backdrop-blur-md",
+            ].join(" ")}
             style={{
-              background: scrolled ? "rgba(10,10,10,0.92)" : "rgba(10,10,10,0.55)",
-              borderColor: scrolled ? "rgba(255,255,255,0.12)" : "rgba(255,255,255,0.06)",
-              boxShadow: scrolled ? "0 10px 36px rgba(0,0,0,0.7), 0 0 1px 1px rgba(217,255,0,0.08)" : "none",
+              background: scrolled ? "rgba(12, 12, 14, 0.56)" : "rgba(5, 5, 5, 0.36)",
+              borderTopColor: scrolled ? "rgba(255,255,255,0.16)" : "transparent",
+              borderLeftColor: scrolled ? "rgba(255,255,255,0.13)" : "transparent",
+              borderRightColor: scrolled ? "rgba(255,255,255,0.13)" : "transparent",
+              borderBottomColor: scrolled ? "rgba(255,255,255,0.16)" : "rgba(255,255,255,0.08)",
+              boxShadow: scrolled
+                ? "0 18px 40px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.12)"
+                : "none",
             }}
-            aria-label="Primary Navigation"
           >
+            <nav
+              className="flex items-center justify-between w-full h-14 px-2.5 md:px-3"
+              aria-label="Primary Navigation"
+            >
             {/* Zone 1: Single element wordmark */}
             <a
               href="#"
+              onClick={(e) => handleAnchorClick(e, "#")}
               className="flex items-center gap-2.5 group focus-visible:outline-none shrink-0"
               aria-label="Kartik Bhatt Home"
             >
@@ -1212,12 +1708,13 @@ export default function App() {
               </span>
             </a>
 
-            {/* Zone 2: Canonical Navigation Links for Desktop (Clean hover-to-green jump links) */}
+            {/* Zone 2: Canonical Navigation Links for Desktop */}
             <div className="hidden lg:flex items-center gap-4 xl:gap-6 text-[11px] font-bold tracking-wider uppercase">
               {navLinks.map(link => (
                 <motion.a
                   key={link.label}
                   href={link.href}
+                  onClick={(e) => handleAnchorClick(e, link.href)}
                   whileHover={shouldReduceMotion ? undefined : { y: -1 }}
                   transition={{ duration: 0.15, ease: EASE_DECEL }}
                   className="text-white/60 hover:text-[#D9FF00] transition-colors relative py-1 focus-visible:outline-none whitespace-nowrap"
@@ -1257,6 +1754,7 @@ export default function App() {
               </motion.button>
             </div>
           </nav>
+          </motion.div>
 
           {/* Mobile Navigation Drawer */}
           <AnimatePresence>
@@ -1266,7 +1764,7 @@ export default function App() {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -8, scale: 0.98, transition: { duration: 0.15, ease: EASE_EXIT } }}
                 transition={SPRING_SNAPPY}
-                className="lg:hidden mt-2 p-4 rounded-2xl bg-[#0a0a0a]/95 border border-white/10 backdrop-blur-2xl shadow-2xl flex flex-col gap-1.5 max-h-[80vh] overflow-y-auto"
+                className="pointer-events-auto lg:hidden mt-2 w-[92%] max-w-md p-4 rounded-2xl bg-[#0a0a0a]/95 border border-white/10 backdrop-blur-2xl shadow-2xl flex flex-col gap-1.5 max-h-[80vh] overflow-y-auto"
               >
                 {navLinks.map((link, idx) => (
                   <motion.a
@@ -1275,7 +1773,7 @@ export default function App() {
                     initial={{ opacity: 0, x: -10 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: idx * 0.03, duration: 0.2, ease: EASE_DECEL }}
-                    onClick={() => setMobileMenuOpen(false)}
+                    onClick={(e) => handleAnchorClick(e, link.href)}
                     className="text-sm font-semibold tracking-wide text-white/75 hover:text-[#D9FF00] py-2.5 px-3 rounded-lg hover:bg-white/5 border-b border-white/5 flex items-center justify-between transition-colors"
                   >
                     <span>{link.label}</span>
@@ -1365,6 +1863,7 @@ export default function App() {
                   >
                     <motion.a
                       href="#work"
+                      onClick={(e) => handleAnchorClick(e, "#work")}
                       whileHover={shouldReduceMotion ? undefined : { scale: 1.03, y: -2 }}
                       whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
                       transition={SPRING_SNAPPY}
@@ -1375,6 +1874,7 @@ export default function App() {
                     </motion.a>
                     <motion.a
                       href="#contact"
+                      onClick={(e) => handleAnchorClick(e, "#contact")}
                       whileHover={shouldReduceMotion ? undefined : { scale: 1.03, y: -2 }}
                       whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
                       transition={SPRING_SNAPPY}
@@ -1459,37 +1959,52 @@ export default function App() {
               />
 
               {/* Quantitative proof ribbon */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 mb-14">
-                {storyMetrics.map((stat, i) => {
-                  const networkConfig = ACTIVE_STAT_NETWORKS[stat.label];
-                  const tileCard = (
-                    <LuxuryCard className="p-6 flex flex-col justify-between h-full group">
-                      <div className="text-3xl md:text-4xl font-mono font-black tracking-tight tabular-nums text-white group-hover:text-[#D9FF00] transition-colors">
-                        <CountUp value={stat.val} />
-                      </div>
-                      <div className="mt-2">
-                        <div className="text-[10px] font-mono font-bold tracking-wider text-[#D9FF00] uppercase">
-                          {stat.label}
+              <div className="mb-14">
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+                  {storyMetrics.map((stat, i) => {
+                    const networkConfig = ACTIVE_STAT_NETWORKS[stat.label];
+                    const tileCard = (
+                      <LuxuryCard className="p-6 flex flex-col justify-between h-full group relative">
+                        {networkConfig && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute top-3.5 right-3.5 w-1.5 h-1.5 rounded-full bg-white/15 group-hover:bg-[#D9FF00]/70 transition-colors"
+                          />
+                        )}
+                        <div className="text-3xl md:text-4xl font-mono font-black tracking-tight tabular-nums text-white group-hover:text-[#D9FF00] transition-colors">
+                          <CountUp value={stat.val} />
                         </div>
-                        <div className="text-[9px] text-white/50 uppercase tracking-wide mt-0.5">
-                          {stat.sub}
+                        <div className="mt-2">
+                          <div className="text-[10px] font-mono font-bold tracking-wider text-[#D9FF00] uppercase">
+                            {stat.label}
+                          </div>
+                          <div className="text-[9px] text-white/50 uppercase tracking-wide mt-0.5">
+                            {stat.sub}
+                          </div>
                         </div>
-                      </div>
-                    </LuxuryCard>
-                  );
+                      </LuxuryCard>
+                    );
 
-                  return (
-                    <ScrollReveal key={stat.label} delay={i * 0.04} className="h-full">
-                      {networkConfig ? (
-                        <StatNodeNetwork config={networkConfig}>
-                          {tileCard}
-                        </StatNodeNetwork>
-                      ) : (
-                        tileCard
-                      )}
-                    </ScrollReveal>
-                  );
-                })}
+                    return (
+                      <ScrollReveal key={stat.label} delay={i * 0.04} className="h-full">
+                        {networkConfig ? (
+                          <StatNodeNetwork config={networkConfig}>
+                            {tileCard}
+                          </StatNodeNetwork>
+                        ) : (
+                          tileCard
+                        )}
+                      </ScrollReveal>
+                    );
+                  })}
+                </div>
+                <p
+                  className="mt-2.5 text-right text-[9px] font-mono tracking-[0.22em] text-white/25 uppercase select-none"
+                  aria-hidden="true"
+                >
+                  <span className="hidden md:inline">Hover any tile to know more</span>
+                  <span className="md:hidden">Tap any tile to know more</span>
+                </p>
               </div>
 
               {/* Equal-Height Unboxed Narrative & Executive Summary Block */}
@@ -2009,55 +2524,70 @@ export default function App() {
           </section>
 
           {/* ══════════════════════════════════════════════════
-              08. CONTACT (Compact Premium Layout)
+              08. CONTACT (Single-Viewport: Full-Width Animated Masthead + Stacked Links + Form)
           ══════════════════════════════════════════════════ */}
-          <section ref={contactRef} id="contact" className="py-16 md:py-24 px-6 md:px-12 overflow-hidden bg-[#050505] relative border-t border-white/5">
-            {/* Background Accent Glow */}
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[60vw] h-[60vw] bg-[#D9FF00]/[0.02] rounded-full blur-[120px] pointer-events-none" />
+          <section
+            ref={contactRef}
+            id="contact"
+            className="min-h-[calc(100svh-4rem)] flex flex-col justify-center py-10 md:py-14 px-6 md:px-12 overflow-hidden relative border-t border-white/5"
+          >
+            {/* Zero-blur ambient glow */}
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                background:
+                  "radial-gradient(ellipse 65% 48% at 50% 42%, rgba(217,255,0,0.045) 0%, transparent 72%)",
+              }}
+            />
 
-            <div className="max-w-7xl mx-auto relative z-10">
-              <div className="flex flex-col items-center text-center">
-                {/*
-                  VISUAL FIX: Reduced font size and tighter leading to ensure the entire
-                  Contact section (Headline + Tiles) fits comfortably within one 1080p viewport.
-                */}
-                <div className="mb-12">
-                  <ScrollReveal direction="up" delay={0}>
-                    <h2 className="text-[42px] sm:text-[64px] md:text-[88px] font-black leading-[1] uppercase tracking-tighter text-white">
-                      Let's Build
-                    </h2>
-                  </ScrollReveal>
-                  <ScrollReveal direction="up" delay={0.1}>
-                    <h2 className="text-[42px] sm:text-[64px] md:text-[88px] font-black leading-[1] uppercase tracking-tighter text-white/20">
-                      Something
-                    </h2>
-                  </ScrollReveal>
-                  <ScrollReveal direction="up" delay={0.2}>
-                    <h2 className="text-[42px] sm:text-[64px] md:text-[88px] font-black leading-[1] uppercase tracking-tighter text-[#D9FF00] drop-shadow-[0_0_20px_rgba(217,255,0,0.15)]">
+            <div className="max-w-7xl w-full mx-auto relative z-10">
+              <div className="flex flex-col items-stretch">
+                {/* Full-width kinetic two-line editorial headline */}
+                <div className="mb-7 md:mb-9 w-full text-center">
+                  <div className="overflow-hidden">
+                    <motion.h2
+                      style={{ x: contactX1, opacity: contactOpacity }}
+                      className="text-[clamp(2rem,5.2vw,4.7rem)] font-black leading-[0.94] uppercase tracking-[-0.04em] text-white will-change-transform"
+                    >
+                      Let's Build Something
+                    </motion.h2>
+                  </div>
+                  <div className="overflow-hidden mt-1">
+                    <motion.h2
+                      style={{ x: contactX2, opacity: contactOpacity }}
+                      className="text-[clamp(2.4rem,7.2vw,6.4rem)] font-black leading-[0.9] uppercase tracking-[-0.03em] text-[#D9FF00] will-change-transform"
+                    >
                       Extraordinary
-                    </h2>
-                  </ScrollReveal>
+                    </motion.h2>
+                  </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-5 md:gap-7 w-full max-w-5xl mx-auto">
-                  {contactItems.map((item, i) => (
-                    <ScrollReveal key={item.id} delay={0.3 + i * 0.08} direction="up">
-                      <ContactCard item={item} />
-                    </ScrollReveal>
-                  ))}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6 w-full items-stretch">
+                  {/* Left column: Email & LinkedIn stacked on top of each other */}
+                  <div className="lg:col-span-5 flex flex-col gap-4">
+                    {contactItems.map((item, i) => (
+                      <ScrollReveal key={item.id} delay={0.12 + i * 0.06} direction="left" className="flex-1 flex flex-col">
+                        <ContactCard item={item} />
+                      </ScrollReveal>
+                    ))}
+                  </div>
+
+                  {/* Right column: Grounded direct-to-inbox contact form */}
+                  <ScrollReveal delay={0.18} direction="right" className="lg:col-span-7 flex flex-col">
+                    <ContactForm />
+                  </ScrollReveal>
                 </div>
               </div>
             </div>
           </section>
 
           {/* FOOTER */}
-          <footer className="py-8 px-6 md:px-12 border-t border-white/5">
-            <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+          <footer className="py-5 px-6 md:px-12 border-t border-white/5">
+            <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-2">
               <p className="text-[10px] font-mono font-bold text-white/30 uppercase tracking-wider">
                 © {new Date().getFullYear()} Kartik Bhatt. All rights reserved.
               </p>
-              <div className="flex items-center gap-4">
-              </div>
             </div>
           </footer>
         </main>

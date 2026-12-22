@@ -3,6 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  *
  * Scroll-driven building blocks for the portfolio.
+ * Includes weighted inertia scrolling and a gentle CountUp scroll gate
+ * so visitors don't fly past rolling KPI numbers before they finish counting.
  * Every effect here respects `prefers-reduced-motion`.
  */
 
@@ -31,6 +33,256 @@ import {
 } from "motion/react";
 
 const EASE_DECEL = [0.16, 1, 0.3, 1] as const;
+
+// ─── Global Number Rollover Scroll Gate Registry ──────────────────────────────
+const activeCounters = new Set<string>();
+let gateStartedAt = 0;
+let gateBypassed = false;
+let gateAnchorScrollY: number | null = null;
+const MAX_GATE_HOLD_MS = 1050;
+
+function registerActiveCounter(id: string) {
+  if (activeCounters.size === 0) {
+    gateStartedAt = performance.now();
+    gateBypassed = false;
+    gateAnchorScrollY = typeof window !== "undefined" ? window.scrollY : null;
+  }
+  activeCounters.add(id);
+}
+
+function unregisterActiveCounter(id: string) {
+  activeCounters.delete(id);
+  if (activeCounters.size === 0) {
+    gateAnchorScrollY = null;
+    gateBypassed = false;
+  }
+}
+
+export function releaseScrollGate() {
+  gateBypassed = true;
+  gateAnchorScrollY = null;
+}
+
+function isScrollGateActive(): boolean {
+  if (gateBypassed || activeCounters.size === 0) return false;
+  if (performance.now() - gateStartedAt > MAX_GATE_HOLD_MS) {
+    gateBypassed = true;
+    gateAnchorScrollY = null;
+    return false;
+  }
+  return true;
+}
+
+// Global programmatic smooth-scroll hook (so nav links override inertia cleanly)
+let externalScrollTargetSetter: ((y: number) => void) | null = null;
+
+export function smoothScrollTo(y: number) {
+  releaseScrollGate();
+  const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  const clamped = Math.max(0, Math.min(maxScroll, y));
+  if (externalScrollTargetSetter) {
+    externalScrollTargetSetter(clamped);
+  } else {
+    window.scrollTo({ top: clamped, behavior: "smooth" });
+  }
+}
+
+export function scrollToElementId(id: string, offset = 76) {
+  const cleanId = id.replace(/^#/, "");
+  if (!cleanId) {
+    smoothScrollTo(0);
+    return;
+  }
+  const el = document.getElementById(cleanId);
+  if (!el) return;
+  const top = el.getBoundingClientRect().top + window.scrollY - offset;
+  smoothScrollTo(top);
+}
+
+/**
+ * Checks whether an element or its ancestors can scroll internally on the Y axis
+ * (e.g., project detail modal body, message textarea, mobile drawer).
+ */
+function canScrollInside(target: EventTarget | null, deltaY: number): boolean {
+  let el = target as HTMLElement | null;
+  while (el && el !== document.body && el !== document.documentElement) {
+    const tag = el.tagName;
+    if (tag === "TEXTAREA" || tag === "SELECT") {
+      if (el.scrollHeight > el.clientHeight + 2) return true;
+    }
+    const style = window.getComputedStyle(el);
+    const overflowY = style.overflowY;
+    if (
+      (overflowY === "auto" || overflowY === "scroll") &&
+      el.scrollHeight > el.clientHeight + 2
+    ) {
+      const atTop = el.scrollTop <= 0 && deltaY < 0;
+      const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 1 && deltaY > 0;
+      if (!atTop && !atBottom) return true;
+      // Even at boundary inside a modal dialog, don't scroll background page
+      if (el.closest("[role='dialog']")) return true;
+    }
+    el = el.parentElement;
+  }
+  return false;
+}
+
+/**
+ * Desktop weighted inertia scroll engine + CountUp scroll-lock coordinator.
+ * - Adds calm, tactile weight to wheel scrolling so fast spins glide smoothly.
+ * - Gently holds the viewport while an on-screen KPI CountUp rolls to completion
+ *   (max 1.45s safety cap, bypassed immediately on Escape or nav jump).
+ * - Leaves touch devices and reduced-motion users completely native.
+ */
+export function WeightedSmoothScroll() {
+  const reduced = useReducedMotion();
+
+  useEffect(() => {
+    if (typeof window === "undefined" || reduced) return;
+    const isCoarsePointer = window.matchMedia("(pointer: coarse)").matches;
+    if (isCoarsePointer) return;
+
+    let currentY = window.scrollY;
+    let targetY = window.scrollY;
+    let rafId = 0;
+    let animating = false;
+    let lastWheelTime = 0;
+
+    const getMaxScroll = () =>
+      Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+
+    const stopLoop = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      animating = false;
+    };
+
+    const tick = () => {
+      const maxScroll = getMaxScroll();
+      targetY = Math.max(0, Math.min(maxScroll, targetY));
+
+      // Composed damped interpolation: weighty feel without sluggish rubberiness
+      const diff = targetY - currentY;
+      if (Math.abs(diff) < 0.4) {
+        currentY = targetY;
+        window.scrollTo(0, currentY);
+        stopLoop();
+        return;
+      }
+
+      currentY += diff * 0.11;
+      window.scrollTo(0, currentY);
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const startLoop = () => {
+      if (!animating) {
+        animating = true;
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    externalScrollTargetSetter = (y: number) => {
+      currentY = window.scrollY;
+      targetY = Math.max(0, Math.min(getMaxScroll(), y));
+      startLoop();
+    };
+
+    const onWheel = (e: WheelEvent) => {
+      // Allow pinch-zoom, horizontal trackpad scroll, or inner scrollables (modals/textareas)
+      if (e.ctrlKey || e.metaKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      if (canScrollInside(e.target, e.deltaY)) return;
+
+      e.preventDefault();
+
+      // Normalize delta across mouse wheel / trackpad line modes
+      let delta = e.deltaY;
+      if (e.deltaMode === 1) delta *= 32;
+      else if (e.deltaMode === 2) delta *= window.innerHeight * 0.8;
+
+      const now = performance.now();
+      const timeSinceLast = now - lastWheelTime;
+      lastWheelTime = now;
+
+      // Sync with real scrollY if something external jumped it
+      if (!animating && Math.abs(window.scrollY - currentY) > 4) {
+        currentY = window.scrollY;
+        targetY = window.scrollY;
+      }
+
+      // If a KPI CountUp is rolling in the upper framing zone, gently resist downward scrolling
+      // (never lock when scrolling back up so navigation always feels natural).
+      if (isScrollGateActive() && delta > 0) {
+        if (gateAnchorScrollY !== null) {
+          const gentleDrift = Math.min(10, delta * 0.05);
+          targetY = Math.min(gateAnchorScrollY + 18, targetY + gentleDrift);
+          startLoop();
+        }
+        return;
+      }
+
+      // If user scrolls upward, release any active lock immediately
+      if (delta < 0 && isScrollGateActive()) {
+        releaseScrollGate();
+      }
+
+      // Weight curve: cap sudden large wheel spikes so scrolling stays composed
+      const maxTick = timeSinceLast < 50 ? 120 : 165;
+      const weightedDelta = Math.max(-maxTick, Math.min(maxTick, delta * 0.72));
+      targetY = Math.max(0, Math.min(getMaxScroll(), targetY + weightedDelta));
+      startLoop();
+    };
+
+    const onNativeScroll = () => {
+      // Keep internal pointers synced when user drags scrollbar or presses PageDown/Home/End
+      if (!animating) {
+        currentY = window.scrollY;
+        targetY = window.scrollY;
+      }
+    };
+
+    const onPointerDown = () => {
+      // Release lock if user grabs scrollbar directly
+      if (isScrollGateActive()) releaseScrollGate();
+      stopLoop();
+      currentY = window.scrollY;
+      targetY = window.scrollY;
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        releaseScrollGate();
+        return;
+      }
+      if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(e.key)) {
+        const tag = (e.target as HTMLElement | null)?.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA") return;
+        releaseScrollGate();
+        stopLoop();
+        currentY = window.scrollY;
+        targetY = window.scrollY;
+      }
+    };
+
+    window.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("scroll", onNativeScroll, { passive: true });
+    window.addEventListener("pointerdown", onPointerDown, { passive: true });
+    window.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      externalScrollTargetSetter = null;
+      stopLoop();
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("scroll", onNativeScroll);
+      window.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [reduced]);
+
+  return null;
+}
 
 export function useMediaQuery(query: string): boolean {
   const [matches, setMatches] = useState(() =>
@@ -174,17 +426,30 @@ export function ScrollWords({
   );
 }
 
+let countUpSeq = 0;
+
 export function CountUp({
   value,
   className = "",
-  duration = 1.6,
+  duration = 0.95,
+  lockScroll = true,
 }: {
   value: string;
   className?: string;
   duration?: number;
+  lockScroll?: boolean;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true, amount: 0.6 });
+  const idRef = useRef<string>("");
+  if (!idRef.current) idRef.current = `cu-${++countUpSeq}`;
+
+  // Wait until the element climbs into the upper ~44% of the viewport so the section
+  // heading and reveal animations are fully loaded & framed before rolling/pausing.
+  const inUpperView = useInView(ref, {
+    once: true,
+    amount: "some",
+    margin: "0px 0px -56% 0px",
+  });
   const reduced = useReducedMotion();
 
   const match = value.match(/^([^\d]*)([\d,]*\.?\d+)(.*)$/);
@@ -203,16 +468,40 @@ export function CountUp({
     suffix;
 
   useEffect(() => {
-    if (!match || !inView || reduced || !ref.current) return;
+    if (!match || !inUpperView || reduced || !ref.current) return;
     const el = ref.current;
+    const id = idRef.current;
+
+    // Only engage the gentle scroll hold when the counter is genuinely framed in the
+    // upper viewport zone (not already scrolled off above, not peeking in at the bottom).
+    const rect = el.getBoundingClientRect();
+    const shouldHold =
+      lockScroll && rect.top >= 40 && rect.top <= window.innerHeight * 0.46;
+
+    if (shouldHold) {
+      registerActiveCounter(id);
+    }
+
     const controls = animate(0, target, {
       duration,
       ease: EASE_DECEL,
       onUpdate: v => { el.textContent = format(v); },
-      onComplete: () => { el.textContent = value; },
+      onComplete: () => {
+        el.textContent = value;
+        if (shouldHold) unregisterActiveCounter(id);
+      },
     });
-    return () => controls.stop();
-  }, [inView, reduced, target, duration, value]);
+
+    const safety = window.setTimeout(() => {
+      if (shouldHold) unregisterActiveCounter(id);
+    }, duration * 1000 + 180);
+
+    return () => {
+      controls.stop();
+      window.clearTimeout(safety);
+      if (shouldHold) unregisterActiveCounter(id);
+    };
+  }, [inUpperView, reduced, target, duration, value, lockScroll]);
 
   if (!match) return <span className={className}>{value}</span>;
 

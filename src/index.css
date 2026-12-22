@@ -13,7 +13,6 @@
 
 @layer base {
   html {
-    scroll-behavior: smooth;
     height: 100%;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
