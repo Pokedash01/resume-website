@@ -20,8 +20,6 @@ import {
   CountUp,
   Parallax,
   TimelineRole,
-  SpreadItem,
-  useSpreadProgress,
   HorizontalScroller,
   ConveyorCard,
   useMediaQuery,
@@ -116,6 +114,7 @@ const PRELOAD_IMAGES = [
   "/nasba.webp",
   "/anthropic.jpeg",
   "/cisco.png",
+  "/assets/aistudio/blob_6ead14c8.png",
 ] as const;
 
 // ─── Cinematic Editorial Preloader (Real Asset & Font Pre-warming) ────────────
@@ -154,16 +153,31 @@ const LoadingScreen = memo(function LoadingScreen({ onComplete }: { onComplete: 
           aria-live="polite"
           aria-label="Loading portfolio"
         >
-          {/* Subtle warm silver ambient glow */}
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[70vw] h-[70vw] bg-white/[0.025] rounded-full blur-[160px] pointer-events-none" />
+          {/* Soft lime-tinted ambient glow (zero blur filter) */}
+          <motion.div
+            aria-hidden="true"
+            animate={{ scale: [1, 1.08, 1], opacity: [0.8, 1, 0.8] }}
+            transition={{ duration: 4.5, repeat: Infinity, ease: "easeInOut" }}
+            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[72vw] h-[72vw] max-w-[920px] max-h-[920px] rounded-full pointer-events-none"
+            style={{
+              background:
+                "radial-gradient(circle at center, rgba(217,255,0,0.085) 0%, rgba(52,211,153,0.03) 38%, transparent 70%)",
+            }}
+          />
 
-          {/* Top telemetry status bar */}
-          <div className="relative z-10 flex items-center justify-between text-[11px] font-mono tracking-[0.25em] text-white/40 uppercase">
+          {/* Subtle corner hairline brackets */}
+          <div aria-hidden="true" className="absolute top-6 left-6 w-5 h-5 border-t border-l border-[#D9FF00]/35 pointer-events-none" />
+          <div aria-hidden="true" className="absolute top-6 right-6 w-5 h-5 border-t border-r border-[#D9FF00]/35 pointer-events-none" />
+          <div aria-hidden="true" className="absolute bottom-6 left-6 w-5 h-5 border-b border-l border-[#D9FF00]/35 pointer-events-none" />
+          <div aria-hidden="true" className="absolute bottom-6 right-6 w-5 h-5 border-b border-r border-[#D9FF00]/35 pointer-events-none" />
+
+          {/* Top status bar */}
+          <div className="relative z-10 flex items-center justify-between text-[11px] font-mono tracking-[0.25em] text-white/45 uppercase">
             <div className="flex items-center gap-2.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-white/70 animate-pulse" />
-              <span>KB // SYSTEM RUNTIME</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-[#D9FF00] shadow-[0_0_10px_rgba(217,255,0,0.8)] animate-pulse" />
+              <span>KB // <span className="text-[#D9FF00]/80">SYSTEM RUNTIME</span></span>
             </div>
-            <div className="hidden sm:block text-white/30">
+            <div className="hidden sm:block text-white/35">
               DELHI NCR · ENTERPRISE PRACTICE
             </div>
           </div>
@@ -172,28 +186,38 @@ const LoadingScreen = memo(function LoadingScreen({ onComplete }: { onComplete: 
           <div className="relative z-10 my-auto text-center max-w-2xl mx-auto w-full">
             <div className="text-6xl sm:text-8xl md:text-9xl font-black font-mono tracking-tighter text-white tabular-nums mb-3">
               {String(progress).padStart(2, "0")}
-              <span className="text-white/30 text-3xl sm:text-5xl ml-1">%</span>
+              <span className="text-[#D9FF00] text-3xl sm:text-5xl ml-1">%</span>
             </div>
 
             <div className="h-4 flex items-center justify-center">
-              <p className="text-[11px] sm:text-xs font-mono font-medium tracking-[0.22em] text-white/60 uppercase transition-all duration-300">
+              <p className="text-[11px] sm:text-xs font-mono font-medium tracking-[0.22em] text-white/65 uppercase transition-all duration-300">
                 {phaseText}
               </p>
             </div>
 
-            {/* Micro hairline progress indicator */}
-            <div className="mt-8 w-48 sm:w-64 h-[1px] bg-white/10 mx-auto overflow-hidden relative">
+            {/* Lime progress bar with traveling highlight shimmer */}
+            <div className="mt-8 w-52 sm:w-72 h-[2px] bg-white/10 rounded-full mx-auto overflow-hidden relative">
               <div
-                className="h-full bg-white/80 transition-all duration-75 ease-out"
+                className="h-full bg-[#D9FF00] shadow-[0_0_14px_rgba(217,255,0,0.65)] transition-all duration-75 ease-out relative overflow-hidden"
                 style={{ width: `${progress}%` }}
-              />
+              >
+                <motion.div
+                  aria-hidden="true"
+                  className="absolute inset-y-0 w-16 bg-gradient-to-r from-transparent via-white/75 to-transparent"
+                  animate={{ x: ["-120%", "480%"] }}
+                  transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
+                />
+              </div>
             </div>
           </div>
 
-          {/* Bottom telemetry line */}
-          <div className="relative z-10 flex items-center justify-between text-[10px] font-mono text-white/35 tracking-widest uppercase">
-            <div>POWER PLATFORM · COPILOT STUDIO</div>
-            <div>© {new Date().getFullYear()} KARTIK BHATT</div>
+          {/* Bottom line */}
+          <div className="relative z-10 flex items-center justify-between text-[10px] font-mono text-white/40 tracking-widest uppercase">
+            <div className="flex items-center gap-2">
+              <span className="w-1 h-1 rounded-full bg-[#D9FF00]/70" />
+              <span>POWER PLATFORM · COPILOT STUDIO</span>
+            </div>
+            <div>© 2026–27 KARTIK BHATT</div>
           </div>
         </motion.div>
       )}
@@ -951,6 +975,11 @@ const certifications = [
     name: "Data Analytics Essentials", code: "Cisco", image: "/cisco.png",
     url: "https://www.credly.com/badges/eccf1481-fea5-4a16-b999-5f085aefa4f8/print",
   },
+  {
+    id: "mckinsey-forward", issuer: "McKinsey.org", accent: "#2563FF",
+    name: "Forward Program", code: "McKinsey.org", image: "/assets/aistudio/blob_6ead14c8.png",
+    url: "https://www.credly.com/badges/db01a892-6bb9-491b-8daa-07dceac82aa0/linked_in_profile",
+  },
 ];
 
 const awards = [
@@ -1294,7 +1323,7 @@ const ContactForm = memo(function ContactForm() {
                 rows={3}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
-                placeholder="Tell me about your project, role, or idea..."
+                placeholder="So, what are we thinking to build?"
                 className={`${fieldClasses} flex-1 min-h-[84px] max-h-[130px] resize-none`}
               />
             </div>
@@ -1435,8 +1464,8 @@ function CertificationBadge({
       alt={`${issuer} credential: ${name}`}
       loading="eager"
       decoding="async"
-      className="w-full h-full object-contain"
-      style={{ filter: hovered ? `drop-shadow(0 0 16px ${accent}80)` : "none" }}
+      className={`w-full h-full object-contain ${cert.id === "mckinsey-forward" ? "rounded-xl" : ""}`}
+      style={{ filter: hovered ? `drop-shadow(0 0 18px ${accent}85)` : "none" }}
     />
   ) : (
     <div className="w-full h-full flex items-center justify-center font-bold text-xs" style={{ color: accent }}>
@@ -1446,11 +1475,11 @@ function CertificationBadge({
 
   return (
     <motion.div
-      className="relative shrink-0 select-none flex items-center justify-center w-[clamp(54px,7.5vw,108px)] h-[clamp(62px,8.8vw,126px)]"
-      style={{ zIndex: hovered ? 30 : 10 }}
+      className="relative shrink-0 select-none flex items-center justify-center w-[clamp(52px,6.4vw,96px)] h-[clamp(56px,7vw,106px)]"
+      style={{ zIndex: hovered ? 40 : 10 }}
       animate={shouldReduceMotion ? undefined : {
         x: offset,
-        scale: hovered ? 1.2 : 1,
+        scale: hovered ? 1.18 : 1,
         y: hovered ? -8 : 0,
         opacity: dimmed ? 0.35 : 1,
       }}
@@ -1472,10 +1501,10 @@ function CertificationBadge({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 6 }}
             transition={{ duration: 0.15, ease: EASE_DECEL }}
-            className="absolute left-1/2 -translate-x-1/2 top-full mt-2 w-max text-center pointer-events-none bg-black/95 px-3 py-1 rounded-lg border border-white/10 shadow-lg"
+            className="absolute left-1/2 -translate-x-1/2 top-full mt-3 w-max text-center pointer-events-none bg-black/95 px-3 py-1.5 rounded-lg border border-white/12 shadow-xl z-50"
           >
             <div className="text-[10px] font-black tracking-widest uppercase" style={{ color: accent }}>{issuer}</div>
-            <div className="text-[9px] font-medium text-white/70">{name}</div>
+            <div className="text-[9px] font-medium text-white/75">{name}</div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -1489,19 +1518,54 @@ const CertificationsRow = memo(function CertificationsRow({
   onSelectCert: (cert: typeof certifications[number]) => void;
 }) {
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
-  const { ref, progress } = useSpreadProgress();
+  const shouldReduceMotion = useReducedMotion();
+
   return (
-    <div ref={ref} className="flex flex-wrap items-center justify-center gap-3 sm:gap-5 md:gap-7 py-6 w-full max-w-6xl mx-auto">
-      {certifications.map((cert, i) => {
-        const hovered = hoverIdx === i;
-        const dimmed  = hoverIdx !== null && !hovered;
-        const offset  = hoverIdx === null ? 0 : i < hoverIdx ? -8 : i > hoverIdx ? 8 : 0;
-        return (
-          <SpreadItem key={cert.id} index={i} total={certifications.length} progress={progress}>
-            <div
+    <motion.div
+      initial={shouldReduceMotion ? "visible" : "hidden"}
+      whileInView="visible"
+      viewport={{ once: true, amount: 0.25 }}
+      className="relative w-full max-w-7xl mx-auto mt-2"
+    >
+      {/* Pure transparent single-line track — all certifications unfurl in a flowy ribbon wave */}
+      <div className="relative z-10 flex flex-nowrap items-center justify-between gap-2 sm:gap-3 md:gap-4 py-8 sm:py-10 overflow-x-auto sm:overflow-visible no-scrollbar">
+        {certifications.map((cert, i) => {
+          const hovered = hoverIdx === i;
+          const dimmed  = hoverIdx !== null && !hovered;
+          const offset  = hoverIdx === null ? 0 : i < hoverIdx ? -6 : i > hoverIdx ? 6 : 0;
+          const waveY   = Math.round(Math.sin(i * 1.15) * 32);
+          const waveRot = Number((Math.cos(i * 1.15) * 9).toFixed(2));
+          return (
+            <motion.div
+              key={cert.id}
+              variants={
+                shouldReduceMotion
+                  ? { hidden: { opacity: 1 }, visible: { opacity: 1 } }
+                  : {
+                      hidden: {
+                        opacity: 0,
+                        x: 56,
+                        y: waveY,
+                        rotate: waveRot,
+                        scale: 0.84,
+                      },
+                      visible: {
+                        opacity: 1,
+                        x: 0,
+                        y: 0,
+                        rotate: 0,
+                        scale: 1,
+                        transition: {
+                          duration: 0.78,
+                          delay: i * 0.06,
+                          ease: EASE_DECEL,
+                        },
+                      },
+                    }
+              }
               onMouseEnter={() => setHoverIdx(i)}
               onMouseLeave={() => setHoverIdx(null)}
-              className="p-1"
+              className="shrink-0 p-1 will-change-transform"
             >
               <CertificationBadge
                 cert={cert}
@@ -1510,11 +1574,11 @@ const CertificationsRow = memo(function CertificationsRow({
                 offset={offset}
                 onSelect={onSelectCert}
               />
-            </div>
-          </SpreadItem>
-        );
-      })}
-    </div>
+            </motion.div>
+          );
+        })}
+      </div>
+    </motion.div>
   );
 });
 
@@ -2026,12 +2090,18 @@ export default function App() {
                   transition={{ duration: 0.7, ease: EASE_DECEL, delay: 0.25 }}
                   style={shouldReduceMotion ? undefined : { rotateX: tiltX, rotateY: tiltY, transformPerspective: 800 }}
                 >
-                  <div className="relative w-full h-[440px] sm:h-[480px] md:h-[500px] lg:h-[520px] max-h-[62vh] border border-white/15 rounded-3xl overflow-hidden bg-[#111111] shadow-[0_0_50px_rgba(217,255,0,0.06)] group">
-                    <img
+                  <motion.div
+                    animate={shouldReduceMotion ? undefined : { y: [0, -6, 0] }}
+                    transition={shouldReduceMotion ? undefined : { duration: 6.2, repeat: Infinity, ease: "easeInOut" }}
+                    className="relative w-full h-[440px] sm:h-[480px] md:h-[500px] lg:h-[520px] max-h-[62vh] border border-white/15 rounded-3xl overflow-hidden bg-[#111111] shadow-[0_0_50px_rgba(217,255,0,0.06)] group"
+                  >
+                    <motion.img
                       src="/profile.jpg"
                       alt="Portrait of Kartik Bhatt"
                       loading="eager"
-                      className="absolute inset-0 w-full h-full object-cover filter grayscale contrast-110 brightness-100 transition-transform duration-700 group-hover:scale-105"
+                      animate={shouldReduceMotion ? undefined : { scale: [1, 1.028, 1] }}
+                      transition={shouldReduceMotion ? undefined : { duration: 8.5, repeat: Infinity, ease: "easeInOut" }}
+                      className="absolute inset-0 w-full h-full object-cover filter grayscale contrast-110 brightness-100 transition-transform duration-700 group-hover:scale-105 will-change-transform"
                     />
                     <div className="absolute bottom-6 left-6 z-20">
                       <div className="flex items-center gap-2.5 bg-black/80 backdrop-blur-md border border-white/20 px-3.5 py-1.5 rounded-xl shadow-lg">
@@ -2041,7 +2111,7 @@ export default function App() {
                         </span>
                       </div>
                     </div>
-                  </div>
+                  </motion.div>
                 </motion.div>
               </motion.div>
             </div>
@@ -2605,12 +2675,12 @@ export default function App() {
           {/* ══════════════════════════════════════════════════
               06. CERTIFICATIONS
           ══════════════════════════════════════════════════ */}
-          <section id="certifications" className="py-20 md:py-24 px-6 md:px-12 border-b border-white/5 overflow-hidden">
+          <section id="certifications" className="py-20 md:py-24 px-6 md:px-12 border-b border-white/5 overflow-x-clip">
             <div className="max-w-7xl mx-auto">
               <SectionHeading
                 num="06"
                 title="Certifications"
-                subtitle="Industry certifications from Microsoft, Oracle, KPMG, Anthropic, Cisco, and NASBA validating architecture, AI fluency, and Lean Six Sigma methodology."
+                subtitle="Industry certifications from Microsoft, Oracle, KPMG, Anthropic, Cisco, McKinsey.org, and NASBA validating architecture, AI fluency, and Lean Six Sigma methodology."
               />
 
               <CertificationsRow onSelectCert={setSelectedCert} />
@@ -2630,8 +2700,29 @@ export default function App() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {awards.map((award, i) => (
-                  <ScrollReveal key={award.num} delay={i * 0.06} direction={i % 2 === 0 ? "left" : "right"}>
-                    <LuxuryCard className="p-7 md:p-8 flex flex-col justify-between h-full group">
+                  <motion.div
+                    key={award.num}
+                    initial={
+                      shouldReduceMotion
+                        ? undefined
+                        : {
+                            opacity: 0,
+                            x: i % 2 === 0 ? -42 : 42,
+                            y: 26,
+                            rotate: i % 2 === 0 ? -1.6 : 1.6,
+                            scale: 0.95,
+                          }
+                    }
+                    whileInView={{ opacity: 1, x: 0, y: 0, rotate: 0, scale: 1 }}
+                    viewport={{ once: true, amount: 0.2 }}
+                    transition={{
+                      duration: 0.72,
+                      delay: shouldReduceMotion ? 0 : i * 0.11,
+                      ease: EASE_DECEL,
+                    }}
+                    className="h-full will-change-transform"
+                  >
+                    <LuxuryCard disableReveal className="p-7 md:p-8 flex flex-col justify-between h-full group">
                       <div>
                         <div className="flex items-center justify-between gap-4 mb-3">
                           <h3 className="text-xl font-bold tracking-tight text-white group-hover:text-[#D9FF00] transition-colors">
@@ -2648,7 +2739,7 @@ export default function App() {
                         </p>
                       </div>
                     </LuxuryCard>
-                  </ScrollReveal>
+                  </motion.div>
                 ))}
               </div>
             </div>
@@ -2918,7 +3009,7 @@ export default function App() {
                   <img
                     src={selectedCert.image}
                     alt={`${selectedCert.issuer} ${selectedCert.name}`}
-                    className="w-full h-full max-h-48 object-contain"
+                    className={`w-full h-full max-h-48 object-contain ${selectedCert.image.endsWith(".jpg") ? "rounded-xl" : ""}`}
                     style={{ filter: `drop-shadow(0 0 18px ${selectedCert.accent}45)` }}
                   />
                 </div>
@@ -2939,29 +3030,37 @@ export default function App() {
                       {selectedCert.code !== selectedCert.issuer ? (
                         <>Credential ID <span className="font-mono text-white/85">{selectedCert.code}</span>. </>
                       ) : null}
-                      Open the official portal to inspect the live badge and issuance record.
+                      {selectedCert.url
+                        ? "Open the official portal to inspect the live badge and issuance record."
+                        : "Official credential verification link will be attached shortly."}
                     </p>
                   </div>
 
                   <div className="mt-5 flex flex-wrap items-center justify-center sm:justify-start gap-3">
-                    <motion.a
-                      href={selectedCert.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      whileHover={shouldReduceMotion ? undefined : { scale: 1.03, y: -1 }}
-                      whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
-                      transition={SPRING_SNAPPY}
-                      className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#D9FF00] hover:bg-[#cbf000] text-black shadow-[0_0_22px_rgba(217,255,0,0.2)] hover:shadow-[0_0_30px_rgba(217,255,0,0.34)] text-xs font-bold uppercase tracking-wider transition-[background-color,box-shadow]"
-                    >
-                      <span>Verify Certification</span>
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="overflow-visible">
-                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                        <g className="btn-anim-diag">
-                          <path d="M15 3h6v6" />
-                          <path d="M10 14 21 3" />
-                        </g>
-                      </svg>
-                    </motion.a>
+                    {selectedCert.url ? (
+                      <motion.a
+                        href={selectedCert.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        whileHover={shouldReduceMotion ? undefined : { scale: 1.03, y: -1 }}
+                        whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
+                        transition={SPRING_SNAPPY}
+                        className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#D9FF00] hover:bg-[#cbf000] text-black shadow-[0_0_22px_rgba(217,255,0,0.2)] hover:shadow-[0_0_30px_rgba(217,255,0,0.34)] text-xs font-bold uppercase tracking-wider transition-[background-color,box-shadow]"
+                      >
+                        <span>Verify Certification</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="overflow-visible">
+                          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                          <g className="btn-anim-diag">
+                            <path d="M15 3h6v6" />
+                            <path d="M10 14 21 3" />
+                          </g>
+                        </svg>
+                      </motion.a>
+                    ) : (
+                      <span className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white/[0.06] border border-white/15 text-white/60 text-xs font-bold uppercase tracking-wider">
+                        Verification Link Pending
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>

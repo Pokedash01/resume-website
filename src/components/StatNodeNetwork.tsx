@@ -54,6 +54,7 @@ import {
   FlaskConical,
   TrendingUp,
   ShoppingBag,
+  FileText,
   X,
 } from "lucide-react";
 import type {
@@ -121,6 +122,8 @@ function renderNetworkIcon(key: NetworkIconKey, size = 18): ReactNode {
       return <TrendingUp size={size} />;
     case "shoppingBag":
       return <ShoppingBag size={size} />;
+    case "fileText":
+      return <FileText size={size} />;
     case "sparkles":
     default:
       return <Sparkles size={size} />;

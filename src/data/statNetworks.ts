@@ -34,7 +34,8 @@ export type NetworkIconKey =
   | "tv"
   | "flask"
   | "trendingUp"
-  | "shoppingBag";
+  | "shoppingBag"
+  | "fileText";
 
 export interface NetworkNodeItem {
   id: string;
@@ -263,7 +264,7 @@ export const ACTIVE_STAT_NETWORKS: Partial<Record<string, StatNetworkConfig>> = 
     ],
   },
 
-  // Tile 3: 30,000+ Assets Managed — 60% (18,000) Wins & Credentials, 40% (12,000) across remaining 5
+  // Tile 3: 30,000+ Assets Managed — exact breakdown including SPO Site Pages (sum = 30,000+)
   "ASSETS MANAGED": {
     id: "assets-managed",
     metricLabel: "ASSETS MANAGED",
@@ -274,51 +275,58 @@ export const ACTIVE_STAT_NETWORKS: Partial<Record<string, StatNetworkConfig>> = 
       {
         id: "asset-wins",
         label: "Wins",
-        meta: "9,500+",
-        detail: "9,500+ client engagement wins harvested and indexed across global practices.",
+        meta: "12,300+",
+        detail: "12,300+ client engagement wins harvested and indexed across global practices.",
         icon: "trophy",
       },
       {
         id: "asset-credentials",
         label: "Credentials",
-        meta: "8,500+",
-        detail: "8,500+ vetted firm credentials and proof points maintained for RFP/RFI bids.",
+        meta: "12,300+",
+        detail: "12,300+ vetted firm credentials and proof points maintained for RFP/RFI bids.",
         icon: "badgeCheck",
-      },
-      {
-        id: "asset-thought-leadership",
-        label: "Thought Leadership",
-        meta: "3,500+",
-        detail: "3,500+ published insights, whitepapers, and sector perspectives.",
-        icon: "bookOpen",
       },
       {
         id: "asset-marketing",
         label: "Marketing Material",
-        meta: "2,800+",
-        detail: "2,800+ practice brochures, collateral, and campaign assets.",
+        meta: "3,000+",
+        detail: "3,000+ practice brochures, collateral, and campaign assets.",
         icon: "megaphone",
       },
       {
         id: "asset-gtm",
         label: "Go-to-Market Material",
-        meta: "2,500+",
-        detail: "2,500+ sector GTM kits and pursuit enablement deliverables.",
+        meta: "1,000+",
+        detail: "1,000+ sector GTM kits and pursuit enablement deliverables.",
         icon: "rocket",
       },
       {
-        id: "asset-press",
-        label: "Press Releases",
-        meta: "1,800+",
-        detail: "1,800+ official announcements and practice milestones.",
-        icon: "newspaper",
+        id: "asset-thought-leadership",
+        label: "Thought Leadership",
+        meta: "500+",
+        detail: "500+ published insights, whitepapers, and sector perspectives.",
+        icon: "bookOpen",
       },
       {
         id: "asset-newsletters",
         label: "Newsletters",
-        meta: "1,400+",
-        detail: "1,400+ internal and sector-wide knowledge digests.",
+        meta: "500+",
+        detail: "500+ internal and sector-wide knowledge digests.",
         icon: "mail",
+      },
+      {
+        id: "asset-press",
+        label: "Press Releases",
+        meta: "300+",
+        detail: "300+ official announcements and practice milestones.",
+        icon: "newspaper",
+      },
+      {
+        id: "asset-spo-pages",
+        label: "SPO Site Pages",
+        meta: "100+",
+        detail: "100+ SharePoint Online site pages curated and maintained across global practices.",
+        icon: "fileText",
       },
     ],
   },
