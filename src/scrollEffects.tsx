@@ -139,8 +139,11 @@ const DETENT_SECTION_IDS = [
   "contact",
 ] as const;
 
-const easeInOutCubic = (t: number) =>
-  t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const easeOutExpoSoft = (t: number) =>
+  t === 1 ? 1 : 1 - Math.pow(2, -9 * t);
+
+const easeInOutQuint = (t: number) =>
+  t < 0.5 ? 16 * t * t * t * t * t : 1 - Math.pow(-2 * t + 2, 5) / 2;
 
 /**
  * Desktop constant-weight inertia scroll engine + Zero-Jump Section Arrival Hold.
@@ -169,6 +172,7 @@ export function WeightedSmoothScroll() {
     let navStartTime = 0;
     let navDuration = 700;
     let lastWheelTime = 0;
+    let lastFrameTime = 0;
 
     // Zero-jump section arrival hold state (only triggered naturally during active downward wheeling)
     const pausedSections = new Set<string>();
@@ -192,6 +196,7 @@ export function WeightedSmoothScroll() {
       }
       animating = false;
       navAnimating = false;
+      lastFrameTime = 0;
     };
 
     const getSectionFrameTop = (el: HTMLElement, id: string): number => {
@@ -221,10 +226,10 @@ export function WeightedSmoothScroll() {
     };
 
     const tick = (now: number) => {
-      // Programmatic navbar glide: calm timed curve that ignores detents
+      // Programmatic navbar glide: silky velvet curve that ignores detents
       if (navAnimating) {
         const t = Math.min(1, (now - navStartTime) / navDuration);
-        const eased = easeInOutCubic(t);
+        const eased = Math.abs(navEndY - navStartY) > 650 ? easeInOutQuint(t) : easeOutExpoSoft(t);
         currentY = navStartY + (navEndY - navStartY) * eased;
         targetY = currentY;
         window.scrollTo({ top: currentY, behavior: "instant" as ScrollBehavior });
@@ -248,16 +253,20 @@ export function WeightedSmoothScroll() {
       const maxScroll = getMaxScroll();
       targetY = Math.max(0, Math.min(maxScroll, targetY));
 
+      const dt = lastFrameTime ? Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000)) : 1 / 60;
+      lastFrameTime = now;
+
       const diff = targetY - currentY;
-      if (Math.abs(diff) < 0.35) {
+      if (Math.abs(diff) < 0.18) {
         currentY = targetY;
         window.scrollTo({ top: currentY, behavior: "instant" as ScrollBehavior });
         stopLoop();
         return;
       }
 
-      // Constant, calm, weighted interpolation — never snaps or teleports after you stop
-      currentY += diff * 0.115;
+      // Frame-rate independent Lenis-style exponential smoothing — silky at 60Hz, 120Hz, and 144Hz
+      const smoothing = 1 - Math.exp(-7.2 * dt);
+      currentY += diff * smoothing;
       window.scrollTo({ top: currentY, behavior: "instant" as ScrollBehavior });
       rafId = requestAnimationFrame(tick);
     };
@@ -265,6 +274,7 @@ export function WeightedSmoothScroll() {
     const startLoop = () => {
       if (!animating) {
         animating = true;
+        lastFrameTime = 0;
         rafId = requestAnimationFrame(tick);
       }
     };
@@ -480,10 +490,17 @@ export const VelocityMarquee = memo(function VelocityMarquee({
   });
 
   const x = useTransform(baseX, v => `${v}%`);
+  const skewX = useTransform(smoothVelocity, [-1400, 0, 1400], reduced ? [0, 0, 0] : [3.2, 0, -3.2]);
 
   return (
-    <div className="w-full py-5 border-y border-white/5 bg-white/[0.015] overflow-hidden relative select-none">
-      <motion.div className="flex w-max" style={{ x }}>
+    <div
+      className="w-full py-5 border-y border-white/5 bg-white/[0.015] overflow-hidden relative select-none"
+      style={{
+        maskImage: "linear-gradient(to right, transparent 0%, black 8%, black 92%, transparent 100%)",
+        WebkitMaskImage: "linear-gradient(to right, transparent 0%, black 8%, black 92%, transparent 100%)",
+      }}
+    >
+      <motion.div className="flex w-max will-change-transform" style={{ x, skewX }}>
         {[...items, ...items].map((skill, idx) => (
           <div key={idx} className="flex items-center gap-4 shrink-0 pr-8">
             <span className="text-xs font-mono font-bold tracking-widest text-white/70 hover:text-[#D9FF00] transition-colors uppercase">

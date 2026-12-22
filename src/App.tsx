@@ -280,6 +280,48 @@ const CustomCursor = memo(function CustomCursor() {
   );
 });
 
+// ─── Subtle Magnetic Pull Wrapper for Key CTAs ────────────────────────────────
+const MagneticPull = memo(function MagneticPull({
+  children,
+  strength = 0.22,
+  className = "",
+}: {
+  children: ReactNode;
+  strength?: number;
+  className?: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion();
+  const x = useSpring(useMotionValue(0), { stiffness: 260, damping: 20, mass: 0.4 });
+  const y = useSpring(useMotionValue(0), { stiffness: 260, damping: 20, mass: 0.4 });
+
+  const handleMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (reduced || !ref.current) return;
+    const rect = ref.current.getBoundingClientRect();
+    const dx = Math.max(-7, Math.min(7, (e.clientX - (rect.left + rect.width / 2)) * strength));
+    const dy = Math.max(-6, Math.min(6, (e.clientY - (rect.top + rect.height / 2)) * strength));
+    x.set(dx);
+    y.set(dy);
+  };
+
+  const handleLeave = () => {
+    x.set(0);
+    y.set(0);
+  };
+
+  return (
+    <motion.div
+      ref={ref}
+      onMouseMove={handleMove}
+      onMouseLeave={handleLeave}
+      style={{ x, y }}
+      className={`inline-flex ${className}`}
+    >
+      {children}
+    </motion.div>
+  );
+});
+
 // ─── Subtle Editorial Motion (Smooth reveals without visual clutter) ──────────
 const ScrollReveal = memo(function ScrollReveal({
   children,
@@ -1357,47 +1399,49 @@ const ContactForm = memo(function ContactForm() {
                 )}
               </div>
 
-              <motion.button
-                type="submit"
-                disabled={status === "sending" || planeLaunching}
-                whileHover={shouldReduceMotion || status === "sending" ? undefined : { scale: 1.02 }}
-                whileTap={shouldReduceMotion || status === "sending" ? undefined : { scale: 0.97 }}
-                transition={SPRING_SNAPPY}
-                className="group relative overflow-hidden bg-[#D9FF00] text-black hover:bg-[#cbf000] hover:shadow-[0_0_28px_rgba(217,255,0,0.34)] disabled:opacity-75 disabled:cursor-not-allowed font-bold text-xs uppercase tracking-wider px-6 py-2.5 rounded-xl flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(217,255,0,0.2)] transition-[background-color,box-shadow] shrink-0 cursor-pointer"
-                data-testid="contact-submit-btn"
-              >
-                {status === "sending" ? (
-                  <>
-                    <Loader2 size={14} className="animate-spin" />
-                    <span>Sending...</span>
-                  </>
-                ) : (
-                  <>
-                    <span>{planeLaunching ? "Launching..." : "Send Message"}</span>
-                    <motion.span
-                      className={`inline-flex items-center justify-center ${!planeLaunching && !shouldReduceMotion ? "btn-anim-plane" : ""}`}
-                      animate={
-                        planeLaunching && !shouldReduceMotion
-                          ? {
-                              x: [0, -5, 46],
-                              y: [0, 4, -38],
-                              rotate: [0, -14, -10],
-                              scale: [1, 0.95, 0.65],
-                              opacity: [1, 1, 0],
-                            }
-                          : { x: 0, y: 0, rotate: 0, scale: 1, opacity: 1 }
-                      }
-                      transition={
-                        planeLaunching
-                          ? { duration: 0.48, times: [0, 0.22, 1], ease: [0.22, 1, 0.36, 1] }
-                          : { duration: 0.2, ease: EASE_DECEL }
-                      }
-                    >
-                      <Send size={13} />
-                    </motion.span>
-                  </>
-                )}
-              </motion.button>
+              <MagneticPull strength={0.2}>
+                <motion.button
+                  type="submit"
+                  disabled={status === "sending" || planeLaunching}
+                  whileHover={shouldReduceMotion || status === "sending" ? undefined : { scale: 1.02 }}
+                  whileTap={shouldReduceMotion || status === "sending" ? undefined : { scale: 0.97 }}
+                  transition={SPRING_SNAPPY}
+                  className="group relative overflow-hidden bg-[#D9FF00] text-black hover:bg-[#cbf000] hover:shadow-[0_0_28px_rgba(217,255,0,0.34)] disabled:opacity-75 disabled:cursor-not-allowed font-bold text-xs uppercase tracking-wider px-6 py-2.5 rounded-xl flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(217,255,0,0.2)] transition-[background-color,box-shadow] shrink-0 cursor-pointer"
+                  data-testid="contact-submit-btn"
+                >
+                  {status === "sending" ? (
+                    <>
+                      <Loader2 size={14} className="animate-spin" />
+                      <span>Sending...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>{planeLaunching ? "Launching..." : "Send Message"}</span>
+                      <motion.span
+                        className={`inline-flex items-center justify-center ${!planeLaunching && !shouldReduceMotion ? "btn-anim-plane" : ""}`}
+                        animate={
+                          planeLaunching && !shouldReduceMotion
+                            ? {
+                                x: [0, -5, 46],
+                                y: [0, 4, -38],
+                                rotate: [0, -14, -10],
+                                scale: [1, 0.95, 0.65],
+                                opacity: [1, 1, 0],
+                              }
+                            : { x: 0, y: 0, rotate: 0, scale: 1, opacity: 1 }
+                        }
+                        transition={
+                          planeLaunching
+                            ? { duration: 0.48, times: [0, 0.22, 1], ease: [0.22, 1, 0.36, 1] }
+                            : { duration: 0.2, ease: EASE_DECEL }
+                        }
+                      >
+                        <Send size={13} />
+                      </motion.span>
+                    </>
+                  )}
+                </motion.button>
+              </MagneticPull>
             </div>
           </motion.form>
         )}
@@ -2052,28 +2096,32 @@ export default function App() {
                     animate={loaded ? { opacity: 1, y: 0 } : { opacity: 0, y: 15 }}
                     transition={{ duration: 0.6, ease: EASE_DECEL, delay: 0.5 }}
                   >
-                    <motion.a
-                      href="#work"
-                      onClick={(e) => handleAnchorClick(e, "#work")}
-                      whileHover={shouldReduceMotion ? undefined : { scale: 1.03, y: -2 }}
-                      whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
-                      transition={SPRING_SNAPPY}
-                      className="px-7 py-3.5 rounded-xl bg-[#D9FF00] hover:bg-[#cbf000] text-black shadow-[0_0_24px_rgba(217,255,0,0.22)] hover:shadow-[0_0_34px_rgba(217,255,0,0.38)] font-bold text-xs uppercase tracking-wider transition-[background-color,box-shadow] flex items-center gap-2 group"
-                    >
-                      <span>Explore Projects</span>
-                      <ArrowRight size={14} className="btn-anim-right" />
-                    </motion.a>
-                    <motion.a
-                      href="#contact"
-                      onClick={(e) => handleAnchorClick(e, "#contact")}
-                      whileHover={shouldReduceMotion ? undefined : { scale: 1.03, y: -2 }}
-                      whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
-                      transition={SPRING_SNAPPY}
-                      className="px-7 py-3.5 rounded-xl border border-white/15 hover:border-[#D9FF00]/45 hover:bg-white/[0.04] text-white/90 hover:text-white font-bold text-xs uppercase tracking-wider transition-colors flex items-center gap-2 group"
-                    >
-                      <span>Get in Touch</span>
-                      <Mail size={13} className="text-white/60 group-hover:text-[#D9FF00] transition-colors duration-200 btn-anim-mail" />
-                    </motion.a>
+                    <MagneticPull strength={0.22}>
+                      <motion.a
+                        href="#work"
+                        onClick={(e) => handleAnchorClick(e, "#work")}
+                        whileHover={shouldReduceMotion ? undefined : { scale: 1.03, y: -2 }}
+                        whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
+                        transition={SPRING_SNAPPY}
+                        className="px-7 py-3.5 rounded-xl bg-[#D9FF00] hover:bg-[#cbf000] text-black shadow-[0_0_24px_rgba(217,255,0,0.22)] hover:shadow-[0_0_34px_rgba(217,255,0,0.38)] font-bold text-xs uppercase tracking-wider transition-[background-color,box-shadow] flex items-center gap-2 group"
+                      >
+                        <span>Explore Projects</span>
+                        <ArrowRight size={14} className="btn-anim-right" />
+                      </motion.a>
+                    </MagneticPull>
+                    <MagneticPull strength={0.22}>
+                      <motion.a
+                        href="#contact"
+                        onClick={(e) => handleAnchorClick(e, "#contact")}
+                        whileHover={shouldReduceMotion ? undefined : { scale: 1.03, y: -2 }}
+                        whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
+                        transition={SPRING_SNAPPY}
+                        className="px-7 py-3.5 rounded-xl border border-white/15 hover:border-[#D9FF00]/45 hover:bg-white/[0.04] text-white/90 hover:text-white font-bold text-xs uppercase tracking-wider transition-colors flex items-center gap-2 group"
+                      >
+                        <span>Get in Touch</span>
+                        <Mail size={13} className="text-white/60 group-hover:text-[#D9FF00] transition-colors duration-200 btn-anim-mail" />
+                      </motion.a>
+                    </MagneticPull>
                   </motion.div>
                 </div>
               </motion.div>
