@@ -1519,7 +1519,7 @@ function CertificationBadge({
 
   return (
     <motion.div
-      className="relative shrink-0 select-none flex items-center justify-center w-[clamp(52px,6.4vw,96px)] h-[clamp(56px,7vw,106px)]"
+      className="relative shrink-0 select-none flex items-center justify-center w-[clamp(58px,7.3vw,110px)] h-[clamp(62px,8vw,122px)]"
       style={{ zIndex: hovered ? 40 : 10 }}
       animate={shouldReduceMotion ? undefined : {
         x: offset,
@@ -1568,17 +1568,17 @@ const CertificationsRow = memo(function CertificationsRow({
     <motion.div
       initial={shouldReduceMotion ? "visible" : "hidden"}
       whileInView="visible"
-      viewport={{ once: true, amount: 0.25 }}
+      viewport={{ once: false, amount: 0.14 }}
       className="relative w-full max-w-7xl mx-auto mt-2"
     >
-      {/* Pure transparent single-line track — all certifications unfurl in a flowy ribbon wave */}
-      <div className="relative z-10 flex flex-nowrap items-center justify-between gap-2 sm:gap-3 md:gap-4 py-8 sm:py-10 overflow-x-auto sm:overflow-visible no-scrollbar">
+      {/* Pure transparent single-line track — all certifications unfurl in a slow flowy ribbon wave */}
+      <div className="relative z-10 flex flex-nowrap items-center justify-between gap-2 sm:gap-2.5 md:gap-3 py-10 sm:py-12 overflow-x-auto sm:overflow-visible no-scrollbar">
         {certifications.map((cert, i) => {
           const hovered = hoverIdx === i;
           const dimmed  = hoverIdx !== null && !hovered;
           const offset  = hoverIdx === null ? 0 : i < hoverIdx ? -6 : i > hoverIdx ? 6 : 0;
-          const waveY   = Math.round(Math.sin(i * 1.15) * 32);
-          const waveRot = Number((Math.cos(i * 1.15) * 9).toFixed(2));
+          const waveY   = Math.round(Math.sin(i * 1.15) * 38);
+          const waveRot = Number((Math.cos(i * 1.15) * 10).toFixed(2));
           return (
             <motion.div
               key={cert.id}
@@ -1588,10 +1588,11 @@ const CertificationsRow = memo(function CertificationsRow({
                   : {
                       hidden: {
                         opacity: 0,
-                        x: 56,
+                        x: 72,
                         y: waveY,
                         rotate: waveRot,
-                        scale: 0.84,
+                        scale: 0.82,
+                        transition: { duration: 0.25 },
                       },
                       visible: {
                         opacity: 1,
@@ -1600,8 +1601,8 @@ const CertificationsRow = memo(function CertificationsRow({
                         rotate: 0,
                         scale: 1,
                         transition: {
-                          duration: 0.78,
-                          delay: i * 0.06,
+                          duration: 1.12,
+                          delay: i * 0.095,
                           ease: EASE_DECEL,
                         },
                       },
@@ -1749,7 +1750,7 @@ export default function App() {
     if (!href.startsWith("#")) return;
     e.preventDefault();
     setMobileMenuOpen(false);
-    scrollToElementId(href, href === "#contact" ? 56 : 72);
+    scrollToElementId(href, 68);
   }, []);
 
   return (
@@ -1813,7 +1814,7 @@ export default function App() {
           .group:hover .resume-arrow-anim { animation: resumeArrowLoop 0.95s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
           .resume-arrow-playing { animation: resumeArrowLoop 0.95s cubic-bezier(0.45, 0, 0.55, 1) 1; }
         }
-        section[id] { scroll-margin-top: 84px; }
+        section[id] { scroll-margin-top: 68px; }
         body { background: #050505; }
         h1, h2, h3 { font-family: 'Plus Jakarta Sans', sans-serif; }
         .font-mono { font-family: 'JetBrains Mono', monospace; }
@@ -1887,9 +1888,10 @@ export default function App() {
               className="flex items-center gap-2.5 group focus-visible:outline-none shrink-0"
               aria-label="Kartik Bhatt Home"
             >
-              <div
-                className="w-2 h-2 bg-[#D9FF00] rounded-full"
-                style={{ animation: "dotblink 2.4s ease-in-out infinite" }}
+              <img
+                src="/favicon.png"
+                alt="KB logo"
+                className="w-6 h-6 rounded-full object-contain shrink-0 transition-transform duration-300 group-hover:scale-105"
               />
               <span className="font-extrabold tracking-tight text-sm uppercase group-hover:text-[#D9FF00] transition-colors">
                 kartik.bhatt
