@@ -31,6 +31,16 @@ import { usePreWarm } from "./hooks/usePreWarm";
 import { StatNodeNetwork } from "./components/StatNodeNetwork";
 import { ACTIVE_STAT_NETWORKS } from "./data/statNetworks";
 import {
+  PowerAppsIcon,
+  PowerAutomateIcon,
+  PowerBiIcon,
+  CopilotStudioIcon,
+  SharePointIcon,
+  ExcelIcon,
+  TeamsIcon,
+  GoogleGIcon,
+} from "./components/BrandIcons";
+import {
   Mail,
   Linkedin,
   X,
@@ -51,6 +61,18 @@ import {
   RotateCw,
   Copy,
   Check,
+  Workflow,
+  MessageSquareCode,
+  Repeat2,
+  FileCheck2,
+  Globe,
+  Database,
+  Award,
+  TrendingUp,
+  Trophy,
+  Users,
+  HeartHandshake,
+  GraduationCap,
 } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
@@ -834,9 +856,9 @@ const toolkitBento = [
     accent: "#D9FF00",
     icon: <Cpu className="text-[#D9FF00]" size={20} />,
     items: [
-      "Power Apps",
-      "Power Automate",
-      "Power BI",
+      { label: "Power Apps", icon: <PowerAppsIcon size={20} /> },
+      { label: "Power Automate", icon: <PowerAutomateIcon size={20} /> },
+      { label: "Power BI", icon: <PowerBiIcon size={20} /> },
     ],
     metric: "1,700+ hrs / yr",
   },
@@ -847,9 +869,9 @@ const toolkitBento = [
     accent: "#A855F7",
     icon: <Sparkles className="text-[#A855F7]" size={20} />,
     items: [
-      "Microsoft Copilot Studio",
-      "Agentic Orchestration",
-      "Prompt Engineering & Testing",
+      { label: "Copilot Studio", icon: <CopilotStudioIcon size={20} /> },
+      { label: "Agentic Flows", icon: <Workflow size={18} className="text-[#C084FC]" /> },
+      { label: "Prompt Engineering", icon: <MessageSquareCode size={18} className="text-[#A855F7]" /> },
     ],
     metric: "325 hrs drafted",
   },
@@ -860,9 +882,9 @@ const toolkitBento = [
     accent: "#34D399",
     icon: <Layers className="text-[#34D399]" size={20} />,
     items: [
-      "SharePoint Online Ecosystem",
-      "Advanced Excel and VBA Macros",
-      "Teams Webhook Workflows",
+      { label: "SharePoint Online", icon: <SharePointIcon size={20} /> },
+      { label: "Excel & VBA", icon: <ExcelIcon size={20} /> },
+      { label: "Teams Webhooks", icon: <TeamsIcon size={20} /> },
     ],
     metric: "30,000+ assets",
   },
@@ -873,9 +895,9 @@ const toolkitBento = [
     accent: "#F59E0B",
     icon: <Terminal className="text-[#F59E0B]" size={20} />,
     items: [
-      "DMAIC Process Re-engineering",
-      "RFP & RFI Bid Management",
-      "Taxonomy & Governance",
+      { label: "DMAIC Engineering", icon: <Repeat2 size={18} className="text-[#F59E0B]" /> },
+      { label: "RFP & RFI Bids", icon: <FileCheck2 size={18} className="text-[#FBBF24]" /> },
+      { label: "Taxonomy & Governance", icon: <ShieldCheck size={18} className="text-[#F59E0B]" /> },
     ],
     metric: "2× Kudos Awards",
   },
@@ -918,12 +940,12 @@ const ToolkitCard = memo(function ToolkitCard({
     <LuxuryCard
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className={`p-6 md:p-7 flex flex-col justify-between h-full group ${className}`}
+      className={`p-6 flex flex-col justify-between h-full group ${className}`}
     >
-      <div>
+      <div className="flex flex-col h-full">
         {/* Animated Icon on left of Title & Subline, Metric aligned on right */}
-        <div className="flex items-start justify-between gap-3 mb-5">
-          <div className="flex items-start gap-3.5 min-w-0">
+        <div className="flex items-start justify-between gap-3 mb-6">
+          <div className="flex items-start gap-3 min-w-0">
             <motion.div
               animate={
                 shouldReduceMotion
@@ -937,7 +959,7 @@ const ToolkitCard = memo(function ToolkitCard({
                     }
               }
               transition={{ duration: 0.25, ease: EASE_DECEL }}
-              className="p-2.5 rounded-xl bg-white/5 border border-white/10 shrink-0 mt-0.5 flex items-center justify-center"
+              className="p-2 rounded-xl bg-white/5 border border-white/10 shrink-0 flex items-center justify-center"
             >
               <motion.div
                 animate={iconMotion}
@@ -949,10 +971,10 @@ const ToolkitCard = memo(function ToolkitCard({
             </motion.div>
 
             <div className="min-w-0">
-              <h3 className="text-lg font-bold text-white leading-snug mb-0.5 group-hover:text-[#D9FF00] transition-colors">
+              <h3 className="text-base sm:text-lg font-bold text-white leading-snug mb-0.5 group-hover:text-[#D9FF00] transition-colors">
                 {bento.category}
               </h3>
-              <div className="text-[11px] font-mono text-white/50 uppercase tracking-wider">
+              <div className="text-[11px] font-mono text-white/50 uppercase tracking-wider truncate">
                 {bento.tagline}
               </div>
             </div>
@@ -963,12 +985,37 @@ const ToolkitCard = memo(function ToolkitCard({
           </span>
         </div>
 
-        <ul className="space-y-2">
-          {bento.items.map(item => (
-            <li key={item} className="flex items-center gap-2.5 text-xs sm:text-sm text-white/75 group-hover:text-white transition-colors">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#D9FF00] shrink-0" />
-              <span>{item}</span>
-            </li>
+        {/* Compact, uniform horizontal icon + label tiles with subtle entrance and hover lift */}
+        <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-auto">
+          {bento.items.map((item, idx) => (
+            <motion.li
+              key={item.label}
+              initial={shouldReduceMotion ? undefined : { opacity: 0, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{
+                duration: 0.42,
+                delay: shouldReduceMotion ? 0 : 0.08 + idx * 0.07,
+                ease: EASE_DECEL,
+              }}
+              whileHover={
+                shouldReduceMotion
+                  ? undefined
+                  : {
+                      y: -2.5,
+                      scale: 1.02,
+                      transition: { type: "spring", stiffness: 360, damping: 24 },
+                    }
+              }
+              className="h-[54px] flex items-center gap-2.5 px-3 rounded-xl bg-white/[0.025] border border-white/[0.08] hover:bg-white/[0.055] hover:border-white/25 transition-colors duration-200 min-w-0 will-change-transform group/tile"
+            >
+              <span className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/10 group-hover/tile:border-white/20 flex items-center justify-center shrink-0 transition-transform duration-200 group-hover/tile:scale-105">
+                {item.icon}
+              </span>
+              <span className="text-[12px] font-semibold text-white/90 group-hover/tile:text-white leading-tight transition-colors">
+                {item.label}
+              </span>
+            </motion.li>
           ))}
         </ul>
       </div>
@@ -1025,10 +1072,10 @@ const certifications = [
 ];
 
 const awards = [
-  { num: "01", title: "Kudos Award × 2", org: "KPMG", desc: "Awarded twice for Lean Six Sigma process re-engineering saving 2,000+ hours annually, and migrating legacy Excel trackers to automated GenAI Copilot workflows." },
-  { num: "02", title: "Super Team Award", org: "KPMG", desc: "Recognized for organizing and hosting employee council events, uniting cross-functional teams and fostering firm-wide collaboration." },
-  { num: "03", title: "Ally of Inclusion", org: "KPMG", desc: "Honored for championing a culture of diversity, accessibility, and mutual respect across KPMG." },
-  { num: "04", title: "Gurus@Work", org: "KPMG", desc: "Acknowledged for contributions to the firm's learning ecosystem, mentoring peers on automation tooling." },
+  { num: "01", title: "Kudos Award × 2", org: "KPMG", icon: <Award size={19} className="text-[#D9FF00]" />, desc: "Awarded twice for Lean Six Sigma process re-engineering saving 2,000+ hours annually, and migrating legacy Excel trackers to automated GenAI Copilot workflows." },
+  { num: "02", title: "Super Team Award", org: "KPMG", icon: <Users size={19} className="text-[#34D399]" />, desc: "Recognized for organizing and hosting employee council events, uniting cross-functional teams and fostering firm-wide collaboration." },
+  { num: "03", title: "Ally of Inclusion", org: "KPMG", icon: <HeartHandshake size={19} className="text-[#A855F7]" />, desc: "Honored for championing a culture of diversity, accessibility, and mutual respect across KPMG." },
+  { num: "04", title: "Gurus@Work", org: "KPMG", icon: <GraduationCap size={19} className="text-[#F59E0B]" />, desc: "Acknowledged for contributions to the firm's learning ecosystem, mentoring peers on automation tooling." },
 ];
 
 const contactItems = [
@@ -2347,9 +2394,16 @@ export default function App() {
                         <div className="text-xs font-mono font-bold text-[#D9FF00] tracking-widest uppercase mb-1">
                           Current Arena · May 2024 — Present
                         </div>
-                        <h3 className="text-3xl font-black tracking-tight text-white">
-                          KPMG
-                        </h3>
+                        <div className="flex items-center gap-3">
+                          <h3 className="text-3xl font-black tracking-tight text-white">
+                            KPMG
+                          </h3>
+                          <img
+                            src="/kpmg.svg"
+                            alt="KPMG"
+                            className="h-6 w-auto object-contain rounded shrink-0"
+                          />
+                        </div>
                         <div className="text-xs font-mono text-white/40 mt-1 uppercase">
                           Gurugram, Haryana · {calcTenure(new Date(2024, 4, 1), now)} Tenure
                         </div>
@@ -2373,15 +2427,26 @@ export default function App() {
                         <p className="text-white/70 text-sm leading-relaxed mb-4 font-light">
                           Managing knowledge management operations, stakeholder coordination, and Power Platform automation across global accounts.
                         </p>
-                        <ul className="space-y-2">
+                        <ul className="space-y-2.5">
                           {[
-                            "Expanded scope across Power Platform and modern SharePoint Online ecosystem",
-                            "Cross-functional stakeholder coordination across 13 global industry sectors",
-                            "Delivery of key automation workflows and knowledge management initiatives",
+                            {
+                              text: "Expanded scope across Power Platform and modern SharePoint Online ecosystem",
+                              icon: <SharePointIcon size={15} />,
+                            },
+                            {
+                              text: "Cross-functional stakeholder coordination across 13 global industry sectors",
+                              icon: <Globe size={14} className="text-[#D9FF00]" />,
+                            },
+                            {
+                              text: "Delivery of key automation workflows and knowledge management initiatives",
+                              icon: <PowerAutomateIcon size={15} />,
+                            },
                           ].map(b => (
-                            <li key={b} className="flex gap-2.5 text-sm items-start text-white/85">
-                              <span className="text-[#D9FF00] font-bold shrink-0">→</span>
-                              <span>{b}</span>
+                            <li key={b.text} className="flex gap-3 text-sm items-center text-white/85">
+                              <span className="w-6 h-6 rounded-md bg-white/[0.04] border border-white/10 flex items-center justify-center shrink-0">
+                                {b.icon}
+                              </span>
+                              <span>{b.text}</span>
                             </li>
                           ))}
                         </ul>
@@ -2397,15 +2462,26 @@ export default function App() {
                         <p className="text-white/70 text-sm leading-relaxed mb-4 font-light">
                           Led cross-functional initiatives across 13 sectors with end-to-end stakeholder coordination, proposal enablement, and Power Platform process re-engineering.
                         </p>
-                        <ul className="space-y-2">
+                        <ul className="space-y-2.5">
                           {[
-                            "Architected Power Platform automations saving 2,000+ hours annually",
-                            "Managed centralized repositories cataloguing over 30,000 enterprise assets",
-                            "Earned 5 recognition awards including 2× Kudos Awards for Lean Six Sigma impact",
+                            {
+                              text: "Architected Power Platform automations saving 2,000+ hours annually",
+                              icon: <PowerAppsIcon size={15} />,
+                            },
+                            {
+                              text: "Managed centralized repositories cataloguing over 30,000 enterprise assets",
+                              icon: <Database size={14} className="text-[#34D399]" />,
+                            },
+                            {
+                              text: "Earned 5 recognition awards including 2× Kudos Awards for Lean Six Sigma impact",
+                              icon: <Award size={14} className="text-[#F59E0B]" />,
+                            },
                           ].map(b => (
-                            <li key={b} className="flex gap-2.5 text-sm items-start text-white/85">
-                              <span className="text-[#D9FF00] font-bold shrink-0">→</span>
-                              <span>{b}</span>
+                            <li key={b.text} className="flex gap-3 text-sm items-center text-white/85">
+                              <span className="w-6 h-6 rounded-md bg-white/[0.04] border border-white/10 flex items-center justify-center shrink-0">
+                                {b.icon}
+                              </span>
+                              <span>{b.text}</span>
                             </li>
                           ))}
                         </ul>
@@ -2422,9 +2498,16 @@ export default function App() {
                         <div className="text-xs font-mono font-bold text-white/50 tracking-widest uppercase mb-1">
                           September 2022 — October 2023
                         </div>
-                        <h3 className="text-3xl font-black tracking-tight text-white">
-                          GlobalLogic Technologies
-                        </h3>
+                        <div className="flex flex-wrap items-center gap-3">
+                          <h3 className="text-3xl font-black tracking-tight text-white">
+                            GlobalLogic Technologies
+                          </h3>
+                          <img
+                            src="/globallogic.svg"
+                            alt="GlobalLogic"
+                            className="h-5 w-auto object-contain rounded shrink-0"
+                          />
+                        </div>
                         <div className="text-xs font-mono text-white/40 mt-1 uppercase">
                           Gurugram, Haryana · 1 YR 2 MOS
                         </div>
@@ -2445,15 +2528,26 @@ export default function App() {
                       <p className="text-white/70 text-sm leading-relaxed mb-4 font-light">
                         Delivered content engineering and AI training datasets for Google &amp; Microsoft flagship initiatives, securing competitive pilot bids against major multinational software competitors.
                       </p>
-                      <ul className="space-y-2">
+                      <ul className="space-y-2.5">
                         {[
-                          "Formulated GenAI training and evaluation datasets for Google Android search",
-                          "Enhanced QA benchmark accuracy from 74% to 95%",
-                          "Led 3 competitive pilot evaluation phases — securing 100% award rate",
+                          {
+                            text: "Formulated GenAI training and evaluation datasets for Google Android search",
+                            icon: <GoogleGIcon size={14} />,
+                          },
+                          {
+                            text: "Enhanced QA benchmark accuracy from 74% to 95%",
+                            icon: <TrendingUp size={14} className="text-[#34D399]" />,
+                          },
+                          {
+                            text: "Led 3 competitive pilot evaluation phases — securing 100% award rate",
+                            icon: <Trophy size={14} className="text-[#F59E0B]" />,
+                          },
                         ].map(b => (
-                          <li key={b} className="flex gap-2.5 text-sm items-start text-white/85">
-                            <span className="text-[#D9FF00] font-bold shrink-0">→</span>
-                            <span>{b}</span>
+                          <li key={b.text} className="flex gap-3 text-sm items-center text-white/85">
+                            <span className="w-6 h-6 rounded-md bg-white/[0.04] border border-white/10 flex items-center justify-center shrink-0">
+                              {b.icon}
+                            </span>
+                            <span>{b.text}</span>
                           </li>
                         ))}
                       </ul>
@@ -2543,9 +2637,14 @@ export default function App() {
                 subtitle="Technical capabilities partitioned into four specialized domains powering workflow automation, intelligent agents, and quantitative delivery."
               />
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
                 {toolkitBento.map((bento, i) => (
-                  <ScrollReveal key={bento.category} delay={i * 0.05} direction={i % 2 === 0 ? "left" : "right"}>
+                  <ScrollReveal
+                    key={bento.category}
+                    delay={i * 0.05}
+                    direction={i % 2 === 0 ? "left" : "right"}
+                    className="h-full"
+                  >
                     <ToolkitCard bento={bento} />
                   </ScrollReveal>
                 ))}
@@ -2774,10 +2873,15 @@ export default function App() {
                   >
                     <LuxuryCard disableReveal className="p-7 md:p-8 flex flex-col justify-between h-full group">
                       <div>
-                        <div className="flex items-center justify-between gap-4 mb-3">
-                          <h3 className="text-xl font-bold tracking-tight text-white group-hover:text-[#D9FF00] transition-colors">
-                            {award.title}
-                          </h3>
+                        <div className="flex items-center justify-between gap-4 mb-4">
+                          <div className="flex items-center gap-3.5 min-w-0">
+                            <span className="p-2.5 rounded-xl bg-white/[0.04] border border-white/10 group-hover:border-white/25 flex items-center justify-center shrink-0 transition-colors duration-200">
+                              {award.icon}
+                            </span>
+                            <h3 className="text-xl font-bold tracking-tight text-white group-hover:text-[#D9FF00] transition-colors">
+                              {award.title}
+                            </h3>
+                          </div>
                           <img
                             src={award.org === "KPMG" ? "/kpmg.svg" : "/globallogic.svg"}
                             alt={award.org}
