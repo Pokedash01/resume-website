@@ -38,7 +38,6 @@ import {
   SharePointIcon,
   ExcelIcon,
   TeamsIcon,
-  GoogleGIcon,
 } from "./components/BrandIcons";
 import {
   Mail,
@@ -65,11 +64,7 @@ import {
   MessageSquareCode,
   Repeat2,
   FileCheck2,
-  Globe,
-  Database,
   Award,
-  TrendingUp,
-  Trophy,
   Users,
   HeartHandshake,
   GraduationCap,
@@ -2394,16 +2389,9 @@ export default function App() {
                         <div className="text-xs font-mono font-bold text-[#D9FF00] tracking-widest uppercase mb-1">
                           Current Arena · May 2024 — Present
                         </div>
-                        <div className="flex items-center gap-3">
-                          <h3 className="text-3xl font-black tracking-tight text-white">
-                            KPMG
-                          </h3>
-                          <img
-                            src="/kpmg.svg"
-                            alt="KPMG"
-                            className="h-6 w-auto object-contain rounded shrink-0"
-                          />
-                        </div>
+                        <h3 className="text-3xl font-black tracking-tight text-white">
+                          KPMG
+                        </h3>
                         <div className="text-xs font-mono text-white/40 mt-1 uppercase">
                           Gurugram, Haryana · {calcTenure(new Date(2024, 4, 1), now)} Tenure
                         </div>
@@ -2427,26 +2415,15 @@ export default function App() {
                         <p className="text-white/70 text-sm leading-relaxed mb-4 font-light">
                           Managing knowledge management operations, stakeholder coordination, and Power Platform automation across global accounts.
                         </p>
-                        <ul className="space-y-2.5">
+                        <ul className="space-y-2">
                           {[
-                            {
-                              text: "Expanded scope across Power Platform and modern SharePoint Online ecosystem",
-                              icon: <SharePointIcon size={15} />,
-                            },
-                            {
-                              text: "Cross-functional stakeholder coordination across 13 global industry sectors",
-                              icon: <Globe size={14} className="text-[#D9FF00]" />,
-                            },
-                            {
-                              text: "Delivery of key automation workflows and knowledge management initiatives",
-                              icon: <PowerAutomateIcon size={15} />,
-                            },
+                            "Expanded scope across Power Platform and modern SharePoint Online ecosystem",
+                            "Cross-functional stakeholder coordination across 13 global industry sectors",
+                            "Delivery of key automation workflows and knowledge management initiatives",
                           ].map(b => (
-                            <li key={b.text} className="flex gap-3 text-sm items-center text-white/85">
-                              <span className="w-6 h-6 rounded-md bg-white/[0.04] border border-white/10 flex items-center justify-center shrink-0">
-                                {b.icon}
-                              </span>
-                              <span>{b.text}</span>
+                            <li key={b} className="flex gap-2.5 text-sm items-start text-white/85">
+                              <span className="text-[#D9FF00] font-bold shrink-0">→</span>
+                              <span>{b}</span>
                             </li>
                           ))}
                         </ul>
@@ -2462,26 +2439,15 @@ export default function App() {
                         <p className="text-white/70 text-sm leading-relaxed mb-4 font-light">
                           Led cross-functional initiatives across 13 sectors with end-to-end stakeholder coordination, proposal enablement, and Power Platform process re-engineering.
                         </p>
-                        <ul className="space-y-2.5">
+                        <ul className="space-y-2">
                           {[
-                            {
-                              text: "Architected Power Platform automations saving 2,000+ hours annually",
-                              icon: <PowerAppsIcon size={15} />,
-                            },
-                            {
-                              text: "Managed centralized repositories cataloguing over 30,000 enterprise assets",
-                              icon: <Database size={14} className="text-[#34D399]" />,
-                            },
-                            {
-                              text: "Earned 5 recognition awards including 2× Kudos Awards for Lean Six Sigma impact",
-                              icon: <Award size={14} className="text-[#F59E0B]" />,
-                            },
+                            "Architected Power Platform automations saving 2,000+ hours annually",
+                            "Managed centralized repositories cataloguing over 30,000 enterprise assets",
+                            "Earned 5 recognition awards including 2× Kudos Awards for Lean Six Sigma impact",
                           ].map(b => (
-                            <li key={b.text} className="flex gap-3 text-sm items-center text-white/85">
-                              <span className="w-6 h-6 rounded-md bg-white/[0.04] border border-white/10 flex items-center justify-center shrink-0">
-                                {b.icon}
-                              </span>
-                              <span>{b.text}</span>
+                            <li key={b} className="flex gap-2.5 text-sm items-start text-white/85">
+                              <span className="text-[#D9FF00] font-bold shrink-0">→</span>
+                              <span>{b}</span>
                             </li>
                           ))}
                         </ul>
@@ -2498,16 +2464,9 @@ export default function App() {
                         <div className="text-xs font-mono font-bold text-white/50 tracking-widest uppercase mb-1">
                           September 2022 — October 2023
                         </div>
-                        <div className="flex flex-wrap items-center gap-3">
-                          <h3 className="text-3xl font-black tracking-tight text-white">
-                            GlobalLogic Technologies
-                          </h3>
-                          <img
-                            src="/globallogic.svg"
-                            alt="GlobalLogic"
-                            className="h-5 w-auto object-contain rounded shrink-0"
-                          />
-                        </div>
+                        <h3 className="text-3xl font-black tracking-tight text-white">
+                          GlobalLogic Technologies
+                        </h3>
                         <div className="text-xs font-mono text-white/40 mt-1 uppercase">
                           Gurugram, Haryana · 1 YR 2 MOS
                         </div>
@@ -2528,26 +2487,15 @@ export default function App() {
                       <p className="text-white/70 text-sm leading-relaxed mb-4 font-light">
                         Delivered content engineering and AI training datasets for Google &amp; Microsoft flagship initiatives, securing competitive pilot bids against major multinational software competitors.
                       </p>
-                      <ul className="space-y-2.5">
+                      <ul className="space-y-2">
                         {[
-                          {
-                            text: "Formulated GenAI training and evaluation datasets for Google Android search",
-                            icon: <GoogleGIcon size={14} />,
-                          },
-                          {
-                            text: "Enhanced QA benchmark accuracy from 74% to 95%",
-                            icon: <TrendingUp size={14} className="text-[#34D399]" />,
-                          },
-                          {
-                            text: "Led 3 competitive pilot evaluation phases — securing 100% award rate",
-                            icon: <Trophy size={14} className="text-[#F59E0B]" />,
-                          },
+                          "Formulated GenAI training and evaluation datasets for Google Android search",
+                          "Enhanced QA benchmark accuracy from 74% to 95%",
+                          "Led 3 competitive pilot evaluation phases — securing 100% award rate",
                         ].map(b => (
-                          <li key={b.text} className="flex gap-3 text-sm items-center text-white/85">
-                            <span className="w-6 h-6 rounded-md bg-white/[0.04] border border-white/10 flex items-center justify-center shrink-0">
-                              {b.icon}
-                            </span>
-                            <span>{b.text}</span>
+                          <li key={b} className="flex gap-2.5 text-sm items-start text-white/85">
+                            <span className="text-[#D9FF00] font-bold shrink-0">→</span>
+                            <span>{b}</span>
                           </li>
                         ))}
                       </ul>
