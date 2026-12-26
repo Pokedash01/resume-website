@@ -4,6 +4,7 @@
  */
 
 import React, { memo, useMemo, ReactNode, useEffect, useState, useCallback, useRef } from "react";
+import { Analytics } from '@vercel/analytics/react';
 import {
   motion,
   useMotionValue,
@@ -3170,6 +3171,7 @@ export default function App() {
           </motion.div>
         )}
       </AnimatePresence>
+      <Analytics />
     </div>
   );
 }
