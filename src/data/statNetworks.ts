@@ -168,49 +168,49 @@ export const EDITABLE_SECTORS_LIST: NetworkNodeItem[] = [
  * Active network configurations keyed by `storyMetrics[i].label` across all 5 stat tiles.
  */
 export const ACTIVE_STAT_NETWORKS: Partial<Record<string, StatNetworkConfig>> = {
-  // Tile 1: 3+ YRS Experience — 2 organisations branching into 3 job titles
+  // Tile 1: 3.5+ YRS Experience — 2 organisations branching into 3 job titles
   EXPERIENCE: {
     id: "experience",
     metricLabel: "EXPERIENCE",
-    metricValue: "3+ YRS",
+    metricValue: "3.5+ YRS",
     metricSub: "Enterprise Automation",
-    sheetTitle: "3+ Years Experience",
+    sheetTitle: "3.5+ Years Experience",
     nodes: [
       {
         id: "org-kpmg",
         label: "KPMG",
         meta: "May 2024 – Present",
-        detail: "Knowledge Management & Power Platform automation across 13 global industry sectors.",
+        detail: "Knowledge Management, Copilot agents & Power Platform automation across 13 sectors.",
         icon: "building",
         children: [
           {
             id: "role-ba",
             label: "Business Associate",
             meta: "Oct 2026 – Present",
-            detail: "Knowledge management operations, stakeholder coordination, and Power Platform automation.",
+            detail: "SharePoint enablement (5 pillars, 10 sectors) & account segmentation (240+ accounts, 7 sectors, row-level access).",
             icon: "briefcase",
           },
           {
             id: "role-analyst",
             label: "Analyst",
             meta: "May 2024 – Sep 2026",
-            detail: "Cross-functional initiatives across 13 sectors, saving 2,000+ hours annually.",
+            detail: "20,000 annual reach-outs to 30+ member firms and 2,000+ hrs. saved annually across 13 sectors.",
             icon: "briefcase",
           },
         ],
       },
       {
         id: "org-globallogic",
-        label: "GlobalLogic Technologies",
+        label: "GlobalLogic",
         meta: "Sep 2022 – Oct 2023",
-        detail: "Content Engineering & AI training dataset delivery for Google & Microsoft.",
+        detail: "Content generation & AI training dataset projects for clients including Google.",
         icon: "building",
         children: [
           {
             id: "role-assoc-analyst",
             label: "Associate Analyst",
             meta: "Sep 2022 – Oct 2023",
-            detail: "Delivered GenAI training datasets for Google Android search (74% → 95% QA accuracy).",
+            detail: "GenAI datasets for Google Android search (74% → 95% quality, 25% fewer errors, 3/3 pilots won).",
             icon: "cpu",
           },
         ],
@@ -218,48 +218,34 @@ export const ACTIVE_STAT_NETWORKS: Partial<Record<string, StatNetworkConfig>> = 
     ],
   },
 
-  // Tile 2: 2,000+ Hours Saved — skill breakdown matching the Process Analytics chart
+  // Tile 2: 2,000+ Hours Saved — exact annual savings from resume (1,200 + 485 + 325 = 2,010 hrs/yr)
   "HOURS SAVED": {
     id: "hours-saved",
     metricLabel: "HOURS SAVED",
     metricValue: "2,000+",
     metricSub: "Annual Process Gains",
-    sheetTitle: "2,000+ Hours Saved by Skill",
+    sheetTitle: "2,000+ Hours Saved by Initiative",
     nodes: [
       {
         id: "skill-power-platform",
         label: "Power Platform",
         meta: "1,200 hrs / yr",
-        detail: "Power Apps harvesting portals and Power Automate multi-stage approval flows.",
+        detail: "End-to-end solution supporting 20,000 annual reach-outs to 30+ member firms across 13 sectors.",
         icon: "zap",
       },
       {
         id: "skill-vba-scripts",
-        label: "VBA & Process Scripts",
-        meta: "785 hrs / yr",
-        detail: "Automated Excel VBA macros, reconciliation scripts, and data hygiene routines.",
+        label: "VBA Macro Solutions",
+        meta: "485 hrs / yr",
+        detail: "Automated VBA macros refreshing a global repository of 30,000+ assets, including change management.",
         icon: "cpu",
       },
       {
         id: "skill-copilot-agents",
-        label: "Copilot Agents",
+        label: "Copilot Studio Agent",
         meta: "325 hrs / yr",
-        detail: "Custom Copilot Studio agents drafting summaries against KPMG taxonomy.",
+        detail: "Multi-modal Copilot agent handling messy data, drafting fields, and applying guideline metadata tags.",
         icon: "sparkles",
-      },
-      {
-        id: "skill-sharepoint",
-        label: "SharePoint Systems",
-        meta: "150 hrs / yr",
-        detail: "Centralized SharePoint Online lists with automated Teams alert webhooks.",
-        icon: "layers",
-      },
-      {
-        id: "skill-process-opt",
-        label: "Process Optimization",
-        meta: "100 hrs / yr",
-        detail: "Lean Six Sigma process re-engineering and workflow governance.",
-        icon: "barChart",
       },
     ],
   },
@@ -353,35 +339,35 @@ export const ACTIVE_STAT_NETWORKS: Partial<Record<string, StatNetworkConfig>> = 
         id: "honor-kudos-1",
         label: "Kudos Award I",
         meta: "KPMG",
-        detail: "Lean Six Sigma process re-engineering saving 2,000+ hours annually.",
+        detail: "Applying Lean Six Sigma methodology, saving 2,000+ hrs. annually.",
         icon: "award",
       },
       {
         id: "honor-kudos-2",
         label: "Kudos Award II",
         meta: "KPMG",
-        detail: "Migrating legacy Excel trackers to automated GenAI Copilot Studio workflows.",
+        detail: "Migrating legacy VBA and Excel practices to GenAI-focused agents and Power Platform.",
         icon: "award",
       },
       {
         id: "honor-super-team",
         label: "Super Team Award",
         meta: "KPMG",
-        detail: "Organizing and hosting employee council events and cross-functional collaboration.",
+        detail: "Hosting and organizing employee council events for the wider KGS group.",
         icon: "shield",
       },
       {
         id: "honor-ally-inclusion",
         label: "Ally of Inclusion",
         meta: "KPMG",
-        detail: "Championing diversity, accessibility, and mutual respect across KPMG.",
+        detail: "Accolade for fostering an inclusive work environment.",
         icon: "heart",
       },
       {
         id: "honor-gurus-at-work",
         label: "Gurus@Work",
         meta: "KPMG",
-        detail: "Contributions to the firm's learning ecosystem, mentoring peers on automation tooling.",
+        detail: "Contributions to the learning culture in KGS, empowering and inspiring learners.",
         icon: "zap",
       },
     ],

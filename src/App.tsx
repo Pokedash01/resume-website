@@ -42,6 +42,7 @@ import {
 import {
   Mail,
   Linkedin,
+  Phone,
   X,
   Menu,
   ArrowRight,
@@ -94,17 +95,20 @@ const navLinks = [
 
 // ─── Continuous Marquee Skills Array ──────────────────────────────────────────
 const marqueeSkills = [
+  "COPILOT STUDIO AGENTS",
+  "POWER PLATFORM",
   "POWER APPS",
   "POWER AUTOMATE",
-  "COPILOT STUDIO",
   "POWER BI",
   "SHAREPOINT ONLINE",
+  "GENERATIVE AI",
+  "SQL",
+  "VBA MACROS",
+  "TERM STORE & METADATA",
+  "ROW-LEVEL ACCESS",
+  "DATA MIGRATION",
   "LEAN SIX SIGMA",
-  "AI AGENTS",
-  "ADVANCED EXCEL & VBA",
-  "PROCESS AUTOMATION",
-  "DATA MODELING",
-  "ENTERPRISE GOVERNANCE",
+  "GOVERNANCE",
 ] as const;
 
 // ─── Real-time tenure calculation ─────────────────────────────────────────────
@@ -645,11 +649,11 @@ function SectionHeading({
 
 // ─── Static Datasets ──────────────────────────────────────────────────────────
 const storyMetrics = [
-  { label: "EXPERIENCE",     val: "3+ YRS",   sub: "Enterprise Automation" },
-  { label: "HOURS SAVED",    val: "2,000+",   sub: "Annual Process Gains" },
-  { label: "ASSETS MANAGED", val: "30,000+",  sub: "Enterprise Knowledge Base" },
+  { label: "EXPERIENCE",     val: "3.5+ YRS",  sub: "Enterprise Automation" },
+  { label: "HOURS SAVED",    val: "2,000+",    sub: "Annual Process Gains" },
+  { label: "ASSETS MANAGED", val: "30,000+",   sub: "Enterprise Knowledge Base" },
   { label: "SECTORS SERVED", val: "13 GLOBAL", sub: "Cross-Industry Practice" },
-  { label: "HONORS WON",     val: "5×",       sub: "KPMG Excellence Awards" },
+  { label: "HONORS WON",     val: "5×",        sub: "KPMG Excellence Awards" },
 ];
 
 export type ProjectItem = {
@@ -669,127 +673,144 @@ export type ProjectItem = {
 
 const allProjects: ProjectItem[] = [
   {
+    id: "kpmg-segmentation",
+    category: "power-platform",
+    org: "KPMG",
+    title: "Account Segmentation Platform",
+    desc: "Developed an account segmentation platform with Power Automate and SharePoint Pages, capturing 240+ accounts across 7 sectors with row-level access for governance.",
+    impact: "240+ accounts · 7 sectors",
+    tags: ["POWER AUTOMATE", "SHAREPOINT PAGES", "ROW-LEVEL ACCESS"],
+    challenge: "Sector teams needed a centralized, access-controlled platform to capture and manage strategic account segmentation data across multiple industry sectors without exposing restricted account details.",
+    solution: "Built a unified SharePoint Pages platform orchestrated by Power Automate workflows, implementing row-level access controls for secure data capture and sector-level governance.",
+    architecture: "Structured account records with automated permission scoping, row-level governance policies, and SharePoint Pages reporting views tailored to stakeholder roles.",
+    outcomes: [
+      "Centralized segmentation data for 240+ accounts across 7 sectors",
+      "Enforced row-level access controls for strict governance compliance",
+      "Streamlined cross-functional updates via Power Automate workflows",
+      "Delivered unified visibility alongside the 5-pillar, 10-sector enablement hub",
+    ],
+    techStack: ["Power Automate", "SharePoint Pages", "SharePoint Lists", "Row-Level Access Governance"],
+  },
+  {
     id: "kpmg-harvest",
     category: "power-platform",
     org: "KPMG",
-    title: "Automated Knowledge Harvesting",
-    desc: "Engineered automated Power Apps + Power Automate workflow for harvesting, vetting, and categorizing enterprise knowledge assets across 13 global sectors.",
-    impact: "1,200 hrs / year saved",
-    tags: ["POWER APPS", "POWER AUTOMATE", "SHAREPOINT"],
-    challenge: "Manual harvesting of intellectual capital, credentials, and RFP proposals across 13 cross-functional sectors required over 1,500 hours annually, leading to submission delays, missing metadata, and lost proposal collateral.",
-    solution: "Architected an end-to-end Power Apps portal combined with scheduled Power Automate multi-stage approval flows, automatic taxonomy tagging, and automated metadata validation.",
-    architecture: "Integrated with enterprise Azure Active Directory for role-based governance, automated multi-tier approval routing, and scheduled SPO document indexing with continuous audit logging.",
+    title: "Automated Member Firm Reach-Out Solution",
+    desc: "Built an end-to-end Power Platform solution (Power Automate, SharePoint Lists, Power Apps, Power BI) supporting 20,000 annual reach-outs to 30+ member firms across 13 sectors.",
+    impact: "1,200 hrs / yr saved",
+    tags: ["POWER APPS", "POWER AUTOMATE", "POWER BI"],
+    challenge: "Coordinating 20,000 annual reach-outs across 30+ member firms and 13 sectors manually created heavy coordination overhead, inconsistent tracking, and delayed reporting.",
+    solution: "Engineered an end-to-end Power Platform solution integrating Power Automate, SharePoint Lists, Power Apps, and Power BI dashboards for automated outreach, tracking, and stakeholder visibility.",
+    architecture: "Centralized SharePoint Lists backbone powering Power Apps intake portals, automated Power Automate notification and routing flows, and real-time Power BI reporting.",
     outcomes: [
-      "Saved 1,200+ consulting and analyst hours annually",
-      "Turnaround time from project close to asset publication dropped from 14 days to under 48 hours",
-      "Eliminated duplicate proposals across all 13 industry sectors",
-      "Achieved 100% adherence to KPMG global taxonomy guidelines",
+      "Saved 1,200 hours annually through end-to-end automation",
+      "Supported 20,000 annual reach-outs across 30+ member firms",
+      "Standardized workflows across 13 global industry sectors",
+      "Unified outreach status and execution analytics inside Power BI",
     ],
-    techStack: ["Microsoft Power Apps", "Power Automate Cloud Flows", "SharePoint Online", "Azure AD"],
+    techStack: ["Power Automate", "SharePoint Lists", "Power Apps", "Power BI"],
   },
   {
     id: "kpmg-migration",
     category: "power-platform",
     org: "KPMG",
-    title: "SPO List Migration & Modernization",
-    desc: "Migrated legacy disparate Excel trackers to unified SharePoint Online architecture with automated alert webhooks and SLA tracking.",
-    impact: "500 hrs saved",
-    tags: ["SHAREPOINT ONLINE", "POWER AUTOMATE", "VBA & EXCEL"],
-    challenge: "Legacy Excel spreadsheets across different practice teams suffered from frequent version control conflicts, absence of centralized audit logging, and lack of real-time multi-user synchronization.",
-    solution: "Transitioned datasets into relational SharePoint Online lists with role-based view permissions, automated webhook notifications, and Power Automate update triggers.",
-    architecture: "Engineered automated data hygiene validation routines, custom Microsoft Teams webhook integrations for instant notifications, and automated weekly status reconciliation.",
+    title: "SharePoint Migration & VBA Automation",
+    desc: "Automated Excel-based data collection for 45+ pillars into SharePoint Lists with 3 Power Automate flows, plus VBA macros refreshing a global repository of 30,000+ assets.",
+    impact: "485 hrs / yr saved",
+    tags: ["SHAREPOINT LISTS", "POWER AUTOMATE", "VBA MACROS"],
+    challenge: "Excel-based data collection spanning 45+ pillars and manual updates across a global repository of 30,000+ assets introduced version friction, migration errors, and governance gaps.",
+    solution: "Migrated 45+ pillar trackers into SharePoint Lists with 3 Power Automate flows for alerts, change management, data migration, and permission governance, while building VBA macro solutions to refresh the global repository.",
+    architecture: "Relational SharePoint Lists paired with 3 automated cloud flows handling alerts, change tracking, and permissions, supported by VBA refresh scripts and structured change management.",
     outcomes: [
-      "Saved 500+ hours in manual reconciliation and status emails",
-      "Achieved 100% audit logging compliance for sensitive client assets",
-      "Real-time visibility for project leads and executive sponsors",
-      "Zero data collisions across multi-user concurrent updates",
+      "Saved 485 hours annually via VBA macro repository refresh solutions",
+      "Automated data collection across 45+ pillars into SharePoint Lists",
+      "Deployed 3 Power Automate flows for alerts, migration, and permissions",
+      "Maintained refresh reliability across 30,000+ global repository assets",
     ],
-    techStack: ["SharePoint Online", "Power Automate", "Microsoft Teams Webhooks", "Excel VBA Scripts"],
+    techStack: ["SharePoint Lists", "Power Automate", "Excel VBA Macros", "Permission Governance"],
   },
   {
     id: "kpmg-copilot",
     category: "genai",
     org: "KPMG",
-    title: "Content Drafter Copilot Agent",
-    desc: "Developed custom Copilot Studio agent to parse unstructured deliverables, draft fields, and apply taxonomy tags based on KPMG editorial guidelines.",
-    impact: "325 hrs saved",
-    tags: ["COPILOT STUDIO", "GENAI", "LEAN SIX SIGMA"],
-    challenge: "Consultants submitted raw deliverables with inconsistent summaries, missing sector classifications, and variable naming conventions, demanding extensive manual editing.",
-    solution: "Built a customized Microsoft Copilot Studio AI agent fine-tuned on KPMG standard operating guidelines to extract key insights, summarize proposals, and suggest compliant taxonomy.",
-    architecture: "Designed multi-turn validation prompts, context extraction pipelines, and automated feedback loops aligned directly with Lean Six Sigma DMAIC quality gates.",
+    title: "Multi-Modal Copilot Studio Agent",
+    desc: "Built a multi-modal Copilot agent that handles messy data, drafts structured fields, and applies metadata tags based on source content and editorial guidelines.",
+    impact: "325 hrs / yr saved",
+    tags: ["COPILOT STUDIO", "GENAI", "METADATA TAGGING"],
+    challenge: "Processing messy, unstructured submissions and manually drafting fields and metadata tags against KPMG guidelines demanded significant curator effort and risked tagging inconsistencies.",
+    solution: "Developed a multi-modal Copilot Studio agent capable of interpreting messy source data, drafting required fields accurately, and applying guideline-aligned metadata tags.",
+    architecture: "Multi-modal source ingestion and prompt orchestration grounded in editorial rules and taxonomy guidelines, designed for reliable, repeatable metadata enrichment.",
     outcomes: [
-      "Saved 325 hours annually across knowledge management curators",
-      "Standardized 100% of asset metadata against the master taxonomy rubric",
-      "Honored with KPMG Kudos Award for GenAI innovation",
-      "Accelerated review cycle times by 68%",
+      "Saved 325 hours annually in manual drafting and tagging effort",
+      "Handled messy source data with guideline-aligned field generation",
+      "Applied consistent metadata tags across knowledge submissions",
+      "Recognized with KPMG KUDOS award for GenAI migration impact",
     ],
-    techStack: ["Microsoft Copilot Studio", "Agentic Orchestration", "Prompt Engineering", "SharePoint Syntex"],
+    techStack: ["Copilot Studio Agents", "Generative AI", "Metadata Management", "SharePoint Online"],
   },
   {
     id: "kpmg-metrics",
     category: "analytics",
     org: "KPMG",
-    title: "Engagement Metrics BI Dashboard",
-    desc: "Centralized executive repository for engagement metrics across 30,000+ assets, visualized in Power BI for executive and stakeholder decision-making.",
-    impact: "30K+ assets tracked",
-    tags: ["POWER BI", "DATA ANALYTICS", "SHAREPOINT"],
-    challenge: "Practice teams lacked unified intelligence on which knowledge assets, RFP templates, and whitepapers were actually driving deal conversion and reuse across sectors.",
-    solution: "Constructed comprehensive Power BI dashboards connecting transactional audit logs and usage telemetry with automated refresh schedules and interactive slicers.",
-    architecture: "Designed custom DAX measures for asset velocity, multi-source aggregation pipelines, and automated monthly PowerPoint export packs for sector leads.",
+    title: "Knowledge Operations & BI Enablement",
+    desc: "Managed 30,000+ global assets, 10,000+ KGS member contacts, 100+ internal site pages, and Power BI dashboards delivering AMS analysis across 6+ sectors.",
+    impact: "30K+ assets · 10K+ members",
+    tags: ["POWER BI", "SHAREPOINT", "TERM STORE"],
+    challenge: "Operating enterprise knowledge across 15 libraries, 3 content types, and 10,000+ KGS members required disciplined metadata governance, site enablement, and sector-level reporting.",
+    solution: "Built 100+ brand-aligned internal site pages, uploaded 5,000+ content assets, managed the complete KGS contact system, resolved 50+ governance requests, and delivered Audit Market Share (AMS) analysis.",
+    architecture: "SharePoint Online Term Store, metadata and permission governance backed by SQL, Excel, and Power BI reporting across global practice teams.",
     outcomes: [
-      "Identified top 10% highest-converting proposal collateral for executive review",
-      "Decommissioned 2,000+ obsolete or redundant documentation files",
-      "Automated monthly KPI packs for 13 global practice teams",
-      "Unlocked data-driven content retirement and update roadmaps",
+      "Uploaded 5,000+ content assets across 3 content types and 15 libraries",
+      "Managed complete contact system for 10,000+ KGS members",
+      "Built 100+ brand-aligned internal site pages and handled 100+ RFP/RFI requests",
+      "Resolved 50+ SharePoint governance requests and AMS analysis for 6+ sectors",
     ],
-    techStack: ["Power BI Desktop & Service", "DAX", "Power Query (M)", "SharePoint Lists"],
+    techStack: ["Power BI", "SharePoint Online", "Term Store", "SQL & MS Excel"],
   },
   {
     id: "gl-genai",
     category: "genai",
     org: "GLOBALLOGIC",
     title: "GenAI Training Dataset — Google",
-    desc: "Piloted and delivered foundational test and production datasets for multimodal GenAI training on mobile screens.",
+    desc: "Created best practices, process documents, and QA processes for a Google project building test and main datasets for GenAI training used to search content on Android screens.",
     impact: "74% → 95% quality",
-    tags: ["GENAI", "QA DESIGN", "PROCESS ENGINEERING"],
-    challenge: "Initial training dataset for on-screen intent recognition and multimodal search on mobile operating systems suffered from prompt ambiguity and annotation variance.",
-    solution: "Formulated rigorous quality assurance benchmarks, golden evaluation sets, and systematic reviewer validation guidelines to calibrate annotator outputs.",
-    architecture: "Built statistical error-tracking matrix, edge-case triage protocol, and automated verification scripts ensuring high inter-annotator agreement.",
+    tags: ["GENAI DATASETS", "QA DESIGN", "DOCUMENTATION"],
+    challenge: "Building high-accuracy GenAI test and main training datasets for Android screen content search required rigorous process standardization, clear guidelines, and consistent QA execution.",
+    solution: "Authored best practices, process documentation for 10+ projects, and structured QA processes while collaborating closely with onshore stakeholders.",
+    architecture: "End-to-end annotation and QA framework covering 500+ weekly reviewed pieces, error root-cause tracking, and compliance checks for stakeholder accessibility.",
     outcomes: [
-      "Elevated project quality score from 74% to 95%",
-      "Reduced annotation error rate by 25% within first 6 weeks",
-      "Delivered production milestones two weeks ahead of committed schedule",
-      "Awarded extended contract expansion from client leadership",
+      "Raised project quality from 74% to a steady 95%",
+      "Reduced data entry errors by 25%, improving dataset accuracy",
+      "Managed process documentation for 10+ projects",
+      "QA'd 500+ pieces weekly ensuring compliance and stakeholder accessibility",
     ],
-    techStack: ["Google Multimodal Data Evaluation", "Python Data Scripts", "Quality Benchmarking", "Taxonomy Mapping"],
+    techStack: ["AI Training Datasets", "Quality Assurance", "Process Documentation", "Stakeholder Mgmt"],
   },
   {
     id: "gl-retrieval",
     category: "genai",
     org: "GLOBALLOGIC",
-    title: "Multi-Level Document Retrieval AI",
-    desc: "Engineered retrieval pipeline pulling context-aware answers from deep hierarchical enterprise documentation.",
-    impact: "1 of 3 pilots secured",
-    tags: ["AI PIPELINES", "RAG", "PILOT MGMT"],
-    challenge: "Complex regulatory and technical PDF documents prevented standard keyword search from retrieving correct nested subsections and specifications.",
-    solution: "Piloted an extraction and retrieval pipeline benchmarked against competitors, combining semantic chunking and structured context scoring.",
-    architecture: "Created hierarchical document parsing trees, semantic vector scoring models, and latency-optimized response generation modules.",
+    title: "Multi-Level Document Extraction Pilot",
+    desc: "Piloted a project to extract relevant answers from multi-level documents to build AI training datasets, securing all 3 led pilots while competing against major MNCs.",
+    impact: "3 of 3 pilots secured",
+    tags: ["AI DATASETS", "DOCUMENT EXTRACTION", "PILOTS"],
+    challenge: "Extracting accurate, relevant answers from complex multi-level documents for AI training datasets posed structural ambiguity under intense competitive pilot benchmarks.",
+    solution: "Designed and led pilot workflows for multi-level document answer extraction with strong quality controls and clear operational documentation.",
+    architecture: "Structured hierarchical document review and answer-extraction process calibrated for high precision and repeatable AI dataset creation.",
     outcomes: [
-      "Won competitive pilot benchmarking against prominent multinational software competitors",
-      "Secured formal multi-quarter implementation contract for the practice",
-      "Achieved sub-second contextual retrieval for technical documentation",
-      "Demonstrated 100% precision on critical regulatory compliance queries",
+      "Led 3 pilot projects and secured all 3 against major MNCs",
+      "Delivered structured AI training datasets from multi-level documents",
+      "Established repeatable QA guidelines supporting client delivery",
+      "Collaborated with onshore teams to validate accuracy and compliance",
     ],
-    techStack: ["Semantic Retrieval", "RAG Architecture", "Benchmarking", "Document Parsing"],
+    techStack: ["AI Training Datasets", "Document Extraction", "QA Design", "Pilot Leadership"],
   },
 ];
 
 const chartData = [
-  { name: "Power Platform",        hours: 1200, color: "#D9FF00" },
-  { name: "VBA & Process Scripts", hours: 785,  color: "#34D399" },
-  { name: "Copilot Agents",        hours: 325,  color: "#A855F7" },
-  { name: "SharePoint Systems",    hours: 150,  color: "#F43F5E" },
-  { name: "Process Optimization",  hours: 100,  color: "#F59E0B" },
+  { name: "Power Platform",       hours: 1200, color: "#D9FF00" },
+  { name: "VBA Macro Solutions",  hours: 485,  color: "#34D399" },
+  { name: "Copilot Studio Agent", hours: 325,  color: "#A855F7" },
 ];
 
 // ─── Hours chart: bars grow in the first time it scrolls into view ─────────────
@@ -855,7 +876,7 @@ const toolkitBento = [
       { label: "Power Automate", icon: <PowerAutomateIcon size={20} /> },
       { label: "Power BI", icon: <PowerBiIcon size={20} /> },
     ],
-    metric: "1,700+ hrs / yr",
+    metric: "1,200+ hrs / yr",
   },
   {
     category: "Copilot & Agentic GenAI",
@@ -1067,14 +1088,15 @@ const certifications = [
 ];
 
 const awards = [
-  { num: "01", title: "Kudos Award × 2", org: "KPMG", icon: <Award size={19} className="text-[#D9FF00]" />, desc: "Awarded twice for Lean Six Sigma process re-engineering saving 2,000+ hours annually, and migrating legacy Excel trackers to automated GenAI Copilot workflows." },
-  { num: "02", title: "Super Team Award", org: "KPMG", icon: <Users size={19} className="text-[#34D399]" />, desc: "Recognized for organizing and hosting employee council events, uniting cross-functional teams and fostering firm-wide collaboration." },
-  { num: "03", title: "Ally of Inclusion", org: "KPMG", icon: <HeartHandshake size={19} className="text-[#A855F7]" />, desc: "Honored for championing a culture of diversity, accessibility, and mutual respect across KPMG." },
-  { num: "04", title: "Gurus@Work", org: "KPMG", icon: <GraduationCap size={19} className="text-[#F59E0B]" />, desc: "Acknowledged for contributions to the firm's learning ecosystem, mentoring peers on automation tooling." },
+  { num: "01", title: "Kudos Award × 2", org: "KPMG", icon: <Award size={19} className="text-[#D9FF00]" />, desc: "Awarded twice: applying Lean Six Sigma methodology saving 2,000+ hrs. annually, and migrating legacy VBA and Excel practices to GenAI-focused agents and Power Platform." },
+  { num: "02", title: "Super Team Award", org: "KPMG", icon: <Users size={19} className="text-[#34D399]" />, desc: "Recognized for hosting and organizing employee council events for the wider KGS group." },
+  { num: "03", title: "Ally of Inclusion", org: "KPMG", icon: <HeartHandshake size={19} className="text-[#A855F7]" />, desc: "Accolade for fostering an inclusive work environment." },
+  { num: "04", title: "Gurus@Work", org: "KPMG", icon: <GraduationCap size={19} className="text-[#F59E0B]" />, desc: "Awarded for contributions to the learning culture in KGS, empowering and inspiring learners." },
 ];
 
 const contactItems = [
   { id: "email" as const, icon: <Mail size={20} />, label: "EMAIL", val: "kb270102@gmail.com", href: "mailto:kb270102@gmail.com", cta: "Send Email" },
+  { id: "phone" as const, icon: <Phone size={20} />, label: "PHONE", val: "+91-7428062532", href: "tel:+917428062532", cta: "Call Now" },
   { id: "linkedin" as const, icon: <Linkedin size={20} />, label: "LINKEDIN", val: "linkedin.com/in/kartik-bhatt", href: "https://www.linkedin.com/in/kartik-bhatt-b77249219/", cta: "Open Profile" },
 ];
 
@@ -1093,6 +1115,8 @@ const ContactCard = memo(function ContactCard({
     switch (item.id) {
       case "email":
         return { rotate: [0, -12, 8, -3, 0], y: [0, -3.5, -1], scale: 1.1 };
+      case "phone":
+        return { rotate: [0, -14, 14, -8, 8, 0], y: [0, -2, 0], scale: 1.1 };
       case "linkedin":
         return { rotate: [0, 8, -4, 0], y: [0, -4, -1.5], scale: 1.12 };
     }
@@ -1959,7 +1983,7 @@ export default function App() {
             {/* Zone 3: Primary action + Mobile menu trigger */}
             <div className="flex items-center gap-3 shrink-0">
               <motion.a
-                href="/Resume.pdf"
+                href="/assets/aistudio/Kartik_Bhatt_Resume_98c05804.pdf"
                 download="Kartik_Bhatt_Resume.pdf"
                 target="_blank"
                 rel="noreferrer"
@@ -2307,17 +2331,17 @@ export default function App() {
                       <ScrollWords
                         className="text-white"
                         segments={[
-                          { text: "Across three continuous years at " },
+                          { text: "With 3.5+ years of experience at " },
                           { text: "KPMG", className: "text-white font-medium" },
                           { text: " and " },
                           { text: "GlobalLogic", className: "text-white font-medium" },
-                          { text: ", my focus has been consistent: replacing fragmented, high-friction manual operations with automated, auditable, enterprise-grade architectures." },
+                          { text: ", I build Copilot Studio agents and Power Platform solutions on SharePoint Online—replacing manual bottlenecks with governed, scalable automation." },
                         ]}
                       />
                       <ScrollWords
                         className="text-white"
                         segments={[
-                          { text: "Whether orchestrating end-to-end Power Apps harvesting workflows that reclaim 1,500+ hours annually, or developing Copilot Studio agents that summarize deliverables against KPMG taxonomy standards, I bridge technical capability with measurable efficiency." },
+                          { text: "At KPMG, I built an end-to-end solution supporting 20,000 annual reach-outs to 30+ member firms and saved 2,000+ hours annually across Power Platform, VBA macros, and Copilot agents." },
                         ]}
                       />
                     </div>
@@ -2325,13 +2349,13 @@ export default function App() {
                       <ScrollWords
                         className="text-white"
                         segments={[
-                          { text: "Certified in Microsoft Azure AI, Oracle Agentic AI, and Lean Six Sigma, I build solutions designed for production stability, data compliance, and reliable operational adoption across global practice teams." },
+                          { text: "Certified across Microsoft AI Transformation Leader (AB-731), AI Business Professional (AB-730), Azure AI Fundamentals (AI-901), Power Platform Fundamentals (PL-900), Oracle Agentic AI, and Lean Six Sigma Yellow Belt." },
                         ]}
                       />
                       <ScrollWords
                         className="text-white"
                         segments={[
-                          { text: "Specialized in automating complex enterprise approval cycles, designing high-adoption SharePoint knowledge catalogs, and transforming disparate spreadsheets into centralized, self-updating data backbones." },
+                          { text: "Core focus spans Copilot Studio agents, workflow automation, Power BI reporting, SQL, Term Store metadata governance, row-level access, and AI agent development & enablement." },
                         ]}
                       />
                     </div>
@@ -2352,7 +2376,7 @@ export default function App() {
                           { l: "ORGANIZATION", v: "KPMG" },
                           { l: "ROLE",         v: "Business Associate" },
                           { l: "PRACTICE",     v: "13 Global Sectors" },
-                          { l: "LOCATION",     v: "Delhi NCR, India" },
+                          { l: "LOCATION",     v: "Gurugram, India" },
                           { l: "ACADEMIA",     v: "BCA Computer Science (9.3/10)" },
                           { l: "RANK",         v: "Top 1% Cohort Distinction" },
                         ].map(item => (
@@ -2417,9 +2441,9 @@ export default function App() {
                         </p>
                         <ul className="space-y-2">
                           {[
-                            "Expanded scope across Power Platform and modern SharePoint Online ecosystem",
-                            "Cross-functional stakeholder coordination across 13 global industry sectors",
-                            "Delivery of key automation workflows and knowledge management initiatives",
+                            "Created a one-stop enablement solution on SharePoint Pages and Lists, consolidating sector strategy inputs across 5 pillars and 10 sectors",
+                            "Developed an account segmentation platform with Power Automate and SharePoint Pages, capturing 240+ accounts across 7 sectors with row-level access for governance",
+                            "Led cross-functional projects across 13 sectors with 360-degree stakeholder management and business development",
                           ].map(b => (
                             <li key={b} className="flex gap-2.5 text-sm items-start text-white/85">
                               <span className="text-[#D9FF00] font-bold shrink-0">→</span>
@@ -2437,13 +2461,13 @@ export default function App() {
                           May 2024 — September 2026
                         </div>
                         <p className="text-white/70 text-sm leading-relaxed mb-4 font-light">
-                          Led cross-functional initiatives across 13 sectors with end-to-end stakeholder coordination, proposal enablement, and Power Platform process re-engineering.
+                          Led cross-functional projects across 13 sectors, with 360-degree stakeholder management and a key role in business development.
                         </p>
                         <ul className="space-y-2">
                           {[
-                            "Architected Power Platform automations saving 2,000+ hours annually",
-                            "Managed centralized repositories cataloguing over 30,000 enterprise assets",
-                            "Earned 5 recognition awards including 2× Kudos Awards for Lean Six Sigma impact",
+                            "Saved 1,200 hrs. annually with an end-to-end Power Platform solution supporting 20,000 annual reach-outs to 30+ member firms across 13 sectors",
+                            "Saved 325 hrs. annually by building a multi-modal Copilot agent handling messy data, drafting fields, and applying metadata tags",
+                            "Saved 485 hrs. annually with VBA macros refreshing 30,000+ global assets, and automated 45+ pillars into SharePoint Lists with 3 Power Automate flows",
                           ].map(b => (
                             <li key={b} className="flex gap-2.5 text-sm items-start text-white/85">
                               <span className="text-[#D9FF00] font-bold shrink-0">→</span>
@@ -2465,10 +2489,10 @@ export default function App() {
                           September 2022 — October 2023
                         </div>
                         <h3 className="text-3xl font-black tracking-tight text-white">
-                          GlobalLogic Technologies
+                          GlobalLogic
                         </h3>
                         <div className="text-xs font-mono text-white/40 mt-1 uppercase">
-                          Gurugram, Haryana · 1 YR 2 MOS
+                          Gurugram, India · 1 YR 2 MOS
                         </div>
                       </div>
 
@@ -2485,13 +2509,13 @@ export default function App() {
                         Sep 2022 — Oct 2023
                       </div>
                       <p className="text-white/70 text-sm leading-relaxed mb-4 font-light">
-                        Delivered content engineering and AI training datasets for Google &amp; Microsoft flagship initiatives, securing competitive pilot bids against major multinational software competitors.
+                        Delivered content generation and data projects for clients including Google.
                       </p>
                       <ul className="space-y-2">
                         {[
-                          "Formulated GenAI training and evaluation datasets for Google Android search",
-                          "Enhanced QA benchmark accuracy from 74% to 95%",
-                          "Led 3 competitive pilot evaluation phases — securing 100% award rate",
+                          "Created best practices, process documents, and QA processes for a Google GenAI training dataset project on Android screens",
+                          "Reduced data entry errors by 25% and raised project quality from 74% to a steady 95% with onshore stakeholders",
+                          "Managed documentation for 10+ projects, QA'd 500+ pieces weekly, and led 3 pilot projects securing all three against major MNCs",
                         ].map(b => (
                           <li key={b} className="flex gap-2.5 text-sm items-start text-white/85">
                             <span className="text-[#D9FF00] font-bold shrink-0">→</span>
@@ -2752,12 +2776,12 @@ export default function App() {
                         Process Analytics
                       </div>
                       <h3 className="text-xl sm:text-2xl font-black tracking-tight">
-                        Hours Saved by Initiative. <span className="text-[#D9FF00] italic">2,560+ hours automated.</span>
+                        Hours Saved by Initiative. <span className="text-[#D9FF00] italic">2,010 hrs automated annually.</span>
                       </h3>
                     </div>
                     <div className="sm:text-right">
                       <div className="text-2xl font-mono font-black text-[#D9FF00] tabular-nums">
-                        <CountUp value="2,560 hrs" />
+                        <CountUp value="2,010 hrs" />
                       </div>
                       <div className="text-[10px] font-mono font-bold tracking-widest text-white/40 uppercase">Annualized Efficiency Gain</div>
                     </div>
@@ -2913,7 +2937,7 @@ export default function App() {
                 © 2026–27 Kartik Bhatt. All rights reserved.
               </p>
               <div className="flex items-center gap-4 text-[10px] font-mono font-bold text-white/35 uppercase tracking-wider">
-                <span>New Delhi, India</span>
+                <span>Gurugram, India</span>
                 <span className="text-white/15" aria-hidden="true">·</span>
                 <a
                   href="#"
