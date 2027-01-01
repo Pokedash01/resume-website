@@ -29,6 +29,7 @@ import {
 } from "./scrollEffects";
 import { usePreWarm } from "./hooks/usePreWarm";
 import { StatNodeNetwork } from "./components/StatNodeNetwork";
+import { ResumeDownloadModal } from "./components/ResumeDownloadModal";
 import { ACTIVE_STAT_NETWORKS } from "./data/statNetworks";
 import {
   PowerAppsIcon,
@@ -42,7 +43,6 @@ import {
 import {
   Mail,
   Linkedin,
-  Phone,
   X,
   Menu,
   ArrowRight,
@@ -1096,7 +1096,6 @@ const awards = [
 
 const contactItems = [
   { id: "email" as const, icon: <Mail size={20} />, label: "EMAIL", val: "kb270102@gmail.com", href: "mailto:kb270102@gmail.com", cta: "Send Email" },
-  { id: "phone" as const, icon: <Phone size={20} />, label: "PHONE", val: "+91-7428062532", href: "tel:+917428062532", cta: "Call Now" },
   { id: "linkedin" as const, icon: <Linkedin size={20} />, label: "LINKEDIN", val: "linkedin.com/in/kartik-bhatt", href: "https://www.linkedin.com/in/kartik-bhatt-b77249219/", cta: "Open Profile" },
 ];
 
@@ -1115,8 +1114,6 @@ const ContactCard = memo(function ContactCard({
     switch (item.id) {
       case "email":
         return { rotate: [0, -12, 8, -3, 0], y: [0, -3.5, -1], scale: 1.1 };
-      case "phone":
-        return { rotate: [0, -14, 14, -8, 8, 0], y: [0, -2, 0], scale: 1.1 };
       case "linkedin":
         return { rotate: [0, 8, -4, 0], y: [0, -4, -1.5], scale: 1.12 };
     }
@@ -1701,6 +1698,7 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
   const [selectedCert, setSelectedCert] = useState<typeof certifications[number] | null>(null);
+  const [resumeModalOpen, setResumeModalOpen] = useState(false);
   const [resumeDownloading, setResumeDownloading] = useState(false);
   const resumeTimerRef = useRef<number | null>(null);
   const heroNameRef = useRef<HTMLSpanElement>(null);
@@ -1711,10 +1709,14 @@ export default function App() {
     };
   }, []);
 
-  const handleResumeClick = useCallback(() => {
+  const triggerResumeArrowAnim = useCallback(() => {
     setResumeDownloading(true);
     if (resumeTimerRef.current !== null) window.clearTimeout(resumeTimerRef.current);
     resumeTimerRef.current = window.setTimeout(() => setResumeDownloading(false), 950);
+  }, []);
+
+  const handleResumeClick = useCallback(() => {
+    setResumeModalOpen(true);
   }, []);
 
   const handleHeroNameMove = useCallback((e: React.MouseEvent<HTMLSpanElement>) => {
@@ -1803,12 +1805,13 @@ export default function App() {
       if (e.key === "Escape") {
         if (selectedProject) setSelectedProject(null);
         if (selectedCert) setSelectedCert(null);
+        if (resumeModalOpen) setResumeModalOpen(false);
         if (mobileMenuOpen) setMobileMenuOpen(false);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [selectedProject, selectedCert, mobileMenuOpen]);
+  }, [selectedProject, selectedCert, resumeModalOpen, mobileMenuOpen]);
 
   const handleLoadComplete = useCallback(() => setLoaded(true), []);
 
@@ -1982,16 +1985,13 @@ export default function App() {
 
             {/* Zone 3: Primary action + Mobile menu trigger */}
             <div className="flex items-center gap-3 shrink-0">
-              <motion.a
-                href="/assets/aistudio/Kartik_Bhatt_Resume_98c05804.pdf"
-                download="Kartik_Bhatt_Resume.pdf"
-                target="_blank"
-                rel="noreferrer"
+              <motion.button
+                type="button"
                 onClick={handleResumeClick}
                 whileHover={shouldReduceMotion ? undefined : { scale: 1.04 }}
                 whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }}
                 transition={SPRING_SNAPPY}
-                className="group bg-[#D9FF00] text-black px-4 py-2 rounded-xl text-xs font-bold tracking-wider uppercase flex items-center gap-1.5 hover:bg-[#cbf000] shadow-[0_0_20px_rgba(217,255,0,0.25)] hover:shadow-[0_0_28px_rgba(217,255,0,0.38)] transition-[background-color,box-shadow] focus-visible:outline-none"
+                className="group bg-[#D9FF00] text-black px-4 py-2 rounded-xl text-xs font-bold tracking-wider uppercase flex items-center gap-1.5 hover:bg-[#cbf000] shadow-[0_0_20px_rgba(217,255,0,0.25)] hover:shadow-[0_0_28px_rgba(217,255,0,0.38)] transition-[background-color,box-shadow] focus-visible:outline-none cursor-pointer"
                 data-testid="download-resume-btn"
               >
                 <span>Resume</span>
@@ -2009,7 +2009,7 @@ export default function App() {
                   </g>
                   <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
                 </svg>
-              </motion.a>
+              </motion.button>
 
               {/* Mobile toggle button (shown on < lg) */}
               <motion.button
@@ -3194,6 +3194,13 @@ export default function App() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* RESUME DOWNLOAD TRACKER MODAL */}
+      <ResumeDownloadModal
+        open={resumeModalOpen}
+        onClose={() => setResumeModalOpen(false)}
+        onDownloadTriggered={triggerResumeArrowAnim}
+      />
     </div>
   );
 }
